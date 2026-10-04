@@ -82,7 +82,7 @@ const AdminAnalytics = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `ShopAI_Platform_Analytics_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `ShopEasy_Platform_Analytics_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     toast.success('Analytics report downloaded!');
   };

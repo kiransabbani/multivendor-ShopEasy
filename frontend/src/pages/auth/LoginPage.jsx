@@ -52,7 +52,7 @@ const LoginPage = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
               <ShoppingBag className="w-5 h-5 text-white" />
             </div>
-            <span className="text-2xl font-black text-white tracking-tight">ShopAI</span>
+            <span className="text-2xl font-black text-white tracking-tight">ShopEasy</span>
           </Link>
         </div>
 
@@ -91,7 +91,7 @@ const LoginPage = () => {
         </div>
 
         <div className="relative z-10 text-xs text-gray-600">
-          © 2026 ShopAI Platform. Built for production-grade e-commerce.
+          © 2026 ShopEasy Platform. Built for production-grade e-commerce.
         </div>
       </div>
 
@@ -103,7 +103,7 @@ const LoginPage = () => {
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
               <ShoppingBag className="w-4 h-4 text-white" />
             </div>
-            <span className="text-xl font-black text-gray-900">ShopAI</span>
+            <span className="text-xl font-black text-gray-900">ShopEasy</span>
           </div>
 
           <div className="mb-8">
@@ -229,5 +229,4 @@ const LoginPage = () => {
 };
 
 export default LoginPage;
-
 

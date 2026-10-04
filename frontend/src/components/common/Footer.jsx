@@ -9,7 +9,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
             <h3 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500 mb-4">
-              ShopAI
+              ShopEasy
             </h3>
             <p className="text-gray-400 mb-4">
               Your one-stop destination for AI-powered shopping. Discover top products from India&apos;s best vendors.
@@ -47,14 +47,14 @@ const Footer = () => {
             <ul className="space-y-2 text-gray-400">
               <li>123 AI Street, Tech Park</li>
               <li>Bangalore, India 560001</li>
-              <li>Email: support@shopai.com</li>
+              <li>Email: support@shopeasy.com</li>
               <li>Phone: +91 98765 43210</li>
             </ul>
           </div>
         </div>
         
         <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400 text-sm">
-          <p>&copy; {new Date().getFullYear()} ShopAI Multi-vendor Platform. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} ShopEasy Multi-vendor Platform. All rights reserved.</p>
         </div>
       </div>
     </footer>

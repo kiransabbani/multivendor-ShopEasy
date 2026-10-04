@@ -64,7 +64,7 @@ const InvoicePage = () => {
           <div className="flex justify-between items-start border-b border-gray-200 pb-8 mb-8">
             <div>
               <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600 mb-2 print:text-blue-600">
-                ShopAI
+                ShopEasy
               </h1>
               <p className="text-gray-500 text-sm">Tax Invoice / Bill of Supply</p>
             </div>
@@ -139,7 +139,7 @@ const InvoicePage = () => {
           {/* Footer */}
           <div className="border-t border-gray-200 pt-8 text-center text-sm text-gray-500">
             <p className="mb-1">This is a computer-generated document and does not require a signature.</p>
-            <p>Thank you for shopping with ShopAI!</p>
+            <p>Thank you for shopping with ShopEasy!</p>
           </div>
         </div>
       </div>

@@ -51,7 +51,7 @@ const VendorLayout = () => {
           <div className="h-16 flex items-center justify-between px-6 bg-[#1e293b] border-b border-gray-800">
             <Link to="/vendor/dashboard" className="flex items-center space-x-2">
               <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-400">
-                ShopAI Vendor
+                ShopEasy Vendor
               </span>
             </Link>
             <button 

@@ -48,7 +48,7 @@ const Navbar = () => {
           <div className="flex items-center space-x-6">
             <Link to="/" className="flex-shrink-0 flex items-center space-x-2">
               <span className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600">
-                ShopAI
+                ShopEasy
               </span>
             </Link>
             <div className="hidden lg:flex items-center space-x-4 text-sm font-medium text-gray-600">

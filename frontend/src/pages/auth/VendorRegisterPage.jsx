@@ -49,7 +49,7 @@ const VendorRegisterPage = () => {
       
       const user = await register(userData);
       toast.success('Registration successful! Please wait for admin approval.');
-      navigate(user?.role === 'vendor' ? '/vendor/dashboard' : '/');
+      navigate(user?.role === 'vendor' ? '/vendor/pending' : '/');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Registration failed');
     } finally {

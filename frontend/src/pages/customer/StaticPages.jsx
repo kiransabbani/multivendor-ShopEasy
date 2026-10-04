@@ -13,13 +13,13 @@ export const AboutPage = () => {
         {/* Hero */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-bold uppercase tracking-wider mb-4 border border-primary-100">
-            <Sparkles className="w-3.5 h-3.5 text-primary-600" /> About ShopAI
+            <Sparkles className="w-3.5 h-3.5 text-primary-600" /> About ShopEasy
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tight mb-4">
             Democratizing Commerce for Independent Indian Vendors
           </h1>
           <p className="text-lg text-gray-600 leading-relaxed">
-            ShopAI bridges the gap between verified regional manufacturers, independent merchants, and nationwide shoppers using next-generation AI supply chain forecasting and low-take-rate marketplace infrastructure.
+            ShopEasy bridges the gap between verified regional manufacturers, independent merchants, and nationwide shoppers using next-generation AI supply chain forecasting and low-take-rate marketplace infrastructure.
           </p>
         </div>
 
@@ -82,7 +82,7 @@ export const AboutPage = () => {
         <div className="text-center bg-white border border-gray-100 rounded-2xl p-10 shadow-sm">
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Ready to Scale Your Brand?</h2>
           <p className="text-gray-600 text-sm mb-6 max-w-md mx-auto">
-            Join hundreds of thriving Indian vendors leveraging ShopAI&apos;s intelligent marketplace tools today.
+            Join hundreds of thriving Indian vendors leveraging ShopEasy&apos;s intelligent marketplace tools today.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/vendor/register" className="btn-primary">Become a Seller</Link>
@@ -116,7 +116,7 @@ export const ContactPage = () => {
     <div className="min-h-screen bg-gray-50 py-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-3">Get in Touch with ShopAI</h1>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-3">Get in Touch with ShopEasy</h1>
           <p className="text-gray-600 text-sm md:text-base">
             Have questions about ordering, vendor onboarding, or platform integrations? Our specialized team is here to assist 24/7.
           </p>
@@ -144,8 +144,8 @@ export const ContactPage = () => {
                   </div>
                   <div>
                     <p className="font-semibold text-white">Email Inquiries</p>
-                    <p className="text-blue-100/80 mt-0.5">support@shopai.com</p>
-                    <p className="text-blue-100/80">vendors@shopai.com</p>
+                    <p className="text-blue-100/80 mt-0.5">support@shopeasy.com</p>
+                    <p className="text-blue-100/80">vendors@shopeasy.com</p>
                   </div>
                 </div>
 
@@ -243,16 +243,16 @@ export const FAQPage = () => {
 
   const faqs = [
     {
-      q: 'How does ShopAI protect buyers and guarantee quality?',
+      q: 'How does ShopEasy protect buyers and guarantee quality?',
       a: 'Every vendor is verified via GSTIN, PAN, and address proof before catalog approval. Buyers also enjoy our 7-day hassle-free doorstep return policy on all eligible purchases.'
     },
     {
-      q: 'How does AI demand forecasting benefit sellers on ShopAI?',
+      q: 'How does AI demand forecasting benefit sellers on ShopEasy?',
       a: 'Our deep learning forecasting models track local sales velocity, seasonality, and cart abandons, sending automatic alerts to vendors when inventory reaches reorder thresholds to prevent stockouts.'
     },
     {
       q: 'What are the platform commission fees for vendors?',
-      a: 'ShopAI operates on a transparent, category-based take rate between 8% and 12%, significantly lower than traditional legacy marketplaces. There are zero listing fees.'
+      a: 'ShopEasy operates on a transparent, category-based take rate between 8% and 12%, significantly lower than traditional legacy marketplaces. There are zero listing fees.'
     },
     {
       q: 'When and how do vendors receive payouts?',
@@ -277,7 +277,7 @@ export const FAQPage = () => {
           </div>
           <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-3">Frequently Asked Questions</h1>
           <p className="text-gray-600 text-sm">
-            Everything you need to know about shopping, selling, settlements, and AI features on ShopAI.
+            Everything you need to know about shopping, selling, settlements, and AI features on ShopEasy.
           </p>
         </div>
 

@@ -26,6 +26,7 @@ import NotFoundPage from './pages/customer/NotFoundPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import VendorRegisterPage from './pages/auth/VendorRegisterPage';
+import VendorPendingPage from './pages/auth/VendorPendingPage';
 
 // Vendor Layout & Pages
 import VendorLayout from './layouts/VendorLayout';
@@ -65,6 +66,7 @@ const App = () => {
             <Route path="/login" element={<><Navbar /><LoginPage /><Footer /></>} />
             <Route path="/register" element={<><Navbar /><RegisterPage /><Footer /></>} />
             <Route path="/vendor/register" element={<><Navbar /><VendorRegisterPage /><Footer /></>} />
+            <Route path="/vendor/pending" element={<VendorPendingPage />} />
 
             {/* Protected Customer Routes */}
             <Route path="/cart" element={<ProtectedRoute role="customer"><Navbar /><CartPage /><Footer /></ProtectedRoute>} />
