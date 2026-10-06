@@ -2,6 +2,9 @@ const User = require('../models/User');
 const Vendor = require('../models/Vendor');
 const Notification = require('../models/Notification');
 const jwt = require('jsonwebtoken');
+const { OAuth2Client } = require('google-auth-library');
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE });
@@ -125,6 +128,72 @@ exports.login = async (req, res, next) => {
       },
       vendorId,
       vendor
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.googleLogin = async (req, res, next) => {
+  try {
+    const { credential } = req.body;
+    if (!credential || !process.env.GOOGLE_CLIENT_ID) {
+      return res.status(400).json({ success: false, message: 'Google sign-in is not configured' });
+    }
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID
+    });
+    const payload = ticket.getPayload();
+    if (!payload?.sub || !payload.email || !payload.email_verified) {
+      return res.status(401).json({ success: false, message: 'Google account could not be verified' });
+    }
+
+    const email = payload.email.trim().toLowerCase();
+    let user = await User.findOne({ $or: [{ googleId: payload.sub }, { email }] });
+    if (!user) {
+      user = await User.create({
+        name: payload.name || email.split('@')[0],
+        email,
+        googleId: payload.sub,
+        role: 'customer'
+      });
+
+      const admins = await User.find({ role: 'admin', isActive: true }).select('_id');
+      if (admins.length > 0) {
+        await Notification.insertMany(admins.map(admin => ({
+          user: admin._id,
+          type: 'customer_registered',
+          title: 'New Customer Registration',
+          message: `${user.name} (${email}) registered with Google.`,
+          priority: 'medium'
+        })));
+      }
+    } else if (!user.googleId) {
+      user.googleId = payload.sub;
+      await user.save();
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({ success: false, message: 'This account is inactive' });
+    }
+    if (user.role === 'vendor') {
+      return res.status(403).json({ success: false, message: 'Vendor accounts must use email and password' });
+    }
+
+    const token = generateToken(user._id);
+    res.status(200).json({
+      success: true,
+      token,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      },
+      vendorId: null,
+      vendor: null
     });
   } catch (error) {
     next(error);

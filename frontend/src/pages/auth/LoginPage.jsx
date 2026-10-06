@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, ShoppingBag, Zap, TrendingUp, Shield } from 'lucide-react';
+import { GoogleLogin } from '@react-oauth/google';
 
 const DEMO_CREDENTIALS = [
   { label: 'Admin', email: 'admin@multivendor.com', password: 'admin123', color: 'from-rose-500 to-red-600' },
@@ -15,7 +16,7 @@ const LoginPage = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -37,6 +38,16 @@ const LoginPage = () => {
   const fillCredentials = (cred) => {
     setEmail(cred.email);
     setPassword(cred.password);
+  };
+
+  const handleGoogleLogin = async (response) => {
+    try {
+      const user = await googleLogin(response.credential);
+      toast.success('Welcome back!');
+      navigate(user.role === 'admin' ? '/admin/dashboard' : '/');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Google sign-in failed');
+    }
   };
 
   return (
@@ -200,6 +211,19 @@ const LoginPage = () => {
             </button>
           </form>
 
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+            <>
+              <div className="flex items-center my-6">
+                <div className="flex-1 h-px bg-gray-200" />
+                <span className="px-3 text-xs text-gray-400">or</span>
+                <div className="flex-1 h-px bg-gray-200" />
+              </div>
+              <div className="flex justify-center">
+                <GoogleLogin onSuccess={handleGoogleLogin} onError={() => toast.error('Google sign-in failed')} />
+              </div>
+            </>
+          )}
+
           {/* Divider */}
           <div className="flex items-center my-6">
             <div className="flex-1 h-px bg-gray-200" />
@@ -229,4 +253,3 @@ const LoginPage = () => {
 };
 
 export default LoginPage;
-

@@ -52,6 +52,20 @@ export const AuthProvider = ({ children }) => {
     return enrichedUser;
   };
 
+  const googleLogin = async (credential) => {
+    const res = await authAPI.googleLogin(credential);
+    const { token: newToken, user: rawUser, vendorId, vendor } = res.data;
+    localStorage.setItem('token', newToken);
+    setToken(newToken);
+    const enrichedUser = rawUser ? {
+      ...rawUser,
+      vendor: vendor || null,
+      vendorId: vendorId || vendor?._id || null,
+    } : null;
+    setUser(enrichedUser);
+    return enrichedUser;
+  };
+
   const register = async (data) => {
     const res = await authAPI.register(data);
     const { token: newToken, user: rawUser, vendorId, vendor } = res.data;
@@ -78,7 +92,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isAuthenticated: !!user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, isAuthenticated: !!user, loading, login, googleLogin, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

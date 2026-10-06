@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
+import { Eye, EyeOff } from 'lucide-react';
+import { GoogleLogin } from '@react-oauth/google';
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -12,11 +14,23 @@ const RegisterPage = () => {
     confirmPassword: ''
   });
   const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const { register, googleLogin } = useAuth();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleGoogleRegister = async (response) => {
+    try {
+      await googleLogin(response.credential);
+      toast.success('Registration successful!');
+      navigate('/');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Google registration failed');
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -85,14 +99,34 @@ const RegisterPage = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700">Password</label>
               <div className="mt-1">
-                <input name="password" type="password" required value={formData.password} onChange={handleChange} className="input" />
+                <div className="relative">
+                  <input name="password" type={showPassword ? 'text' : 'password'} required value={formData.password} onChange={handleChange} className="input pr-10" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700">Confirm Password</label>
               <div className="mt-1">
-                <input name="confirmPassword" type="password" required value={formData.confirmPassword} onChange={handleChange} className="input" />
+                <div className="relative">
+                  <input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required value={formData.confirmPassword} onChange={handleChange} className="input pr-10" />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -102,6 +136,18 @@ const RegisterPage = () => {
               </button>
             </div>
           </form>
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+            <>
+              <div className="flex items-center my-6">
+                <div className="flex-1 h-px bg-gray-200" />
+                <span className="px-3 text-xs text-gray-400">or</span>
+                <div className="flex-1 h-px bg-gray-200" />
+              </div>
+              <div className="flex justify-center">
+                <GoogleLogin onSuccess={handleGoogleRegister} onError={() => toast.error('Google registration failed')} />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

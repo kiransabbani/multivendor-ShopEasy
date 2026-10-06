@@ -330,12 +330,21 @@ Calculated from 5 factors:
 ```env
 PORT=5000
 MONGO_URI=mongodb://localhost:27017/multivendor
+GOOGLE_CLIENT_ID=your_google_web_client_id
 JWT_SECRET=your_jwt_secret_key_change_in_production
 JWT_EXPIRE=7d
 ML_SERVICE_URL=http://localhost:5001
 COMMISSION_RATE=0.10
 NODE_ENV=development
 ```
+
+### Google OAuth setup
+
+Create a Web OAuth client in Google Cloud Console. Add `http://localhost:3000` and
+`http://127.0.0.1:3000` as authorized JavaScript origins. Set the same client ID in
+`backend/.env` as `GOOGLE_CLIENT_ID` and in `frontend/.env` as
+`VITE_GOOGLE_CLIENT_ID`, then restart both services. Google sign-in creates customer
+accounts; vendor accounts continue to use the vendor registration form.
 
 ### ML Service
 ```env

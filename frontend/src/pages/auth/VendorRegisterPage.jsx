@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
+import { Eye, EyeOff } from 'lucide-react';
 
 const VendorRegisterPage = () => {
   const [step, setStep] = useState(1);
@@ -10,6 +11,8 @@ const VendorRegisterPage = () => {
     storeName: '', storeDescription: '', contactPhone: ''
   });
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
 
@@ -87,11 +90,31 @@ const VendorRegisterPage = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">Password</label>
-                <input name="password" type="password" required value={formData.password} onChange={handleChange} className="input mt-1" />
+                <div className="relative mt-1">
+                  <input name="password" type={showPassword ? 'text' : 'password'} required value={formData.password} onChange={handleChange} className="input pr-10" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">Confirm Password</label>
-                <input name="confirmPassword" type="password" required value={formData.confirmPassword} onChange={handleChange} className="input mt-1" />
+                <div className="relative mt-1">
+                  <input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required value={formData.confirmPassword} onChange={handleChange} className="input pr-10" />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <button type="submit" className="w-full btn-primary">Next Step</button>
             </form>
