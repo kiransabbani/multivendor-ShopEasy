@@ -261,6 +261,13 @@ Historical Sales (90 days)
 | `Commission` | Platform commission tracking |
 | `Notification` | Smart alerts for vendors/customers |
 | `Coupon` | Discount codes |
+| `ContactSubmission` | Customer support messages and their status |
+
+---
+
+### Persistence
+
+MongoDB is the source of truth for application records, support submissions, account preferences, and uploaded product images (stored in GridFS). Browse filters, vendor analytics range, and checkout payment preference are stored per signed-in user. JWTs remain in browser storage for authentication, while unsent form drafts and temporary interface state are not persisted.
 
 ---
 
@@ -272,6 +279,16 @@ Historical Sales (90 days)
 | POST | `/api/auth/register` | Register customer or vendor |
 | POST | `/api/auth/login` | Login and get JWT token |
 | GET | `/api/auth/me` | Get current user |
+
+### Contact and user preferences
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/contact` | Store a support message |
+| GET | `/api/contact` | List support messages (admin) |
+| GET | `/api/users/preferences` | Get signed-in user's saved preferences |
+| PUT | `/api/users/preferences` | Update signed-in user's preferences |
+
+Uploaded product images are served from `/api/uploads/products/:id`.
 
 ### Products
 | Method | Endpoint | Description |
@@ -375,7 +392,7 @@ PORT=5001
 | **Database** | MongoDB |
 | **ML Service** | Python, Flask, TensorFlow/Keras, Pandas, NumPy, statsmodels |
 | **Auth** | JWT (Bearer tokens), bcrypt password hashing |
-| **File Uploads** | Multer (local filesystem) |
+| **File Uploads** | Multer memory storage, MongoDB GridFS |
 
 ---
 

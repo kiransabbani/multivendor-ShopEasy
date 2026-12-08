@@ -105,6 +105,12 @@ export const getProductImageUrl = (product, index = 0) => {
   if (!product) return CATEGORY_FALLBACK_IMAGES.default;
   const img = Array.isArray(product.images) ? product.images[index] : (product.image || product.images);
   if (img && typeof img === 'string' && !/via\.placeholder\.com|undefined/i.test(img)) {
+    if (img.startsWith('/api/uploads/') && import.meta.env.VITE_API_URL?.startsWith('http')) {
+      return `${new URL(import.meta.env.VITE_API_URL).origin}${img}`;
+    }
+    if (img.startsWith('uploads/')) {
+      return `/${img}`;
+    }
     return img;
   }
   const category = typeof product.category === 'string'

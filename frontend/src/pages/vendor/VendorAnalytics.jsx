@@ -4,8 +4,10 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import { ShoppingCart, TrendingUp, Award, RefreshCw } from 'lucide-react';
-import { analyticsAPI } from '../../services/api';
+import { analyticsAPI, usersAPI } from '../../services/api';
 import { CardSkeleton } from '../../components/common/SkeletonLoader';
+import { useAuth } from '../../context/AuthContext';
+import toast from 'react-hot-toast';
 
 const COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b', '#06b6d4'];
 
@@ -20,9 +22,60 @@ const EMPTY_ANALYTICS = {
 };
 
 const VendorAnalytics = () => {
+  const { loading: authLoading, isAuthenticated } = useAuth();
   const [data, setData] = useState(EMPTY_ANALYTICS);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('30d');
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  const lastSavedRange = React.useRef('30d');
+
+  useEffect(() => {
+    if (authLoading) return undefined;
+    if (!isAuthenticated) {
+      setPreferencesReady(true);
+      return undefined;
+    }
+
+    setPreferencesReady(false);
+    lastSavedRange.current = '30d';
+    setTimeRange('30d');
+
+    let cancelled = false;
+    usersAPI.getPreferences()
+      .then((res) => {
+        if (cancelled) return;
+        const range = res.data?.data?.vendorAnalytics?.range || '30d';
+        lastSavedRange.current = range;
+        setTimeRange(range);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          toast.error(error.response?.data?.message || 'Could not load your analytics preferences');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPreferencesReady(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isAuthenticated]);
+
+  useEffect(() => {
+    if (!preferencesReady || authLoading || !isAuthenticated || timeRange === lastSavedRange.current) return undefined;
+
+    const timeout = setTimeout(() => {
+      usersAPI.updatePreferences({ vendorAnalytics: { range: timeRange } })
+        .then(() => {
+          lastSavedRange.current = timeRange;
+        })
+        .catch((error) => {
+          toast.error(error.response?.data?.message || 'Could not save your analytics preferences');
+        });
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [authLoading, isAuthenticated, preferencesReady, timeRange]);
 
   const fetchAnalytics = useCallback(async () => {
     setLoading(true);
@@ -54,8 +107,9 @@ const VendorAnalytics = () => {
   }, [timeRange]);
 
   useEffect(() => {
+    if (!preferencesReady) return;
     fetchAnalytics();
-  }, [fetchAnalytics]);
+  }, [fetchAnalytics, preferencesReady]);
 
   if (loading) return <CardSkeleton />;
 

@@ -35,6 +35,8 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // Mount routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
+app.use('/api/contact', require('./routes/contact'));
+app.use('/api/uploads', require('./routes/uploads'));
 app.use('/api/vendors', require('./routes/vendors'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/products', require('./routes/products'));

@@ -2,6 +2,7 @@ const Product = require('../models/Product');
 const Vendor = require('../models/Vendor');
 const Category = require('../models/Category');
 const mongoose = require('mongoose');
+const { storeProductImages } = require('../services/productImageStorage');
 
 exports.getProducts = async (req, res, next) => {
   try {
@@ -83,8 +84,8 @@ exports.createProduct = async (req, res, next) => {
 
     req.body.vendor = vendor._id;
     
-    if (req.files) {
-      req.body.images = req.files.map(file => file.path);
+    if (req.files?.length) {
+      req.body.images = await storeProductImages(req.files);
     }
 
     const product = await Product.create(req.body);
@@ -104,8 +105,8 @@ exports.updateProduct = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Not authorized to update this product' });
     }
 
-    if (req.files && req.files.length > 0) {
-      req.body.images = req.files.map(file => file.path);
+    if (req.files?.length) {
+      req.body.images = await storeProductImages(req.files);
     }
 
     product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });

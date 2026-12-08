@@ -9,6 +9,27 @@ const AddressSchema = new mongoose.Schema({
   isDefault: { type: Boolean, default: false }
 });
 
+const PreferencesSchema = new mongoose.Schema({
+  browse: {
+    category: { type: String, default: '' },
+    minPrice: { type: String, default: '0' },
+    maxPrice: { type: String, default: '100000' },
+    rating: { type: Number, min: 0, max: 5, default: 0 },
+    inStockOnly: { type: Boolean, default: false },
+    sortBy: {
+      type: String,
+      enum: ['recommended', 'price_asc', 'price_desc', 'newest', 'rating', 'popular', 'best_selling'],
+      default: 'recommended'
+    }
+  },
+  vendorAnalytics: {
+    range: { type: String, enum: ['7d', '30d', '1y'], default: '30d' }
+  },
+  checkout: {
+    paymentMethod: { type: String, enum: ['cod', 'online'], default: 'cod' }
+  }
+}, { _id: false });
+
 const UserSchema = new mongoose.Schema({
   name: { type: String, required: [true, 'Please add a name'] },
   email: {
@@ -35,6 +56,7 @@ const UserSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
   phone: String,
   addresses: [AddressSchema],
+  preferences: { type: PreferencesSchema, default: () => ({}) },
   createdAt: { type: Date, default: Date.now }
 });
 

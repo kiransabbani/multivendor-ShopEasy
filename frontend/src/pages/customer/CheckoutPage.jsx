@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { MapPin, CreditCard, CheckCircle, Package } from 'lucide-react';
-import { cartAPI, ordersAPI } from '../../services/api';
+import { cartAPI, ordersAPI, usersAPI } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { getProductImageUrl, handleImageError } from '../../utils/helpers';
 
@@ -15,6 +15,8 @@ const CheckoutPage = () => {
   const [placing, setPlacing] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [paymentPreferenceReady, setPaymentPreferenceReady] = useState(false);
+  const lastSavedPaymentMethod = useRef('cod');
   const [shippingAddress, setShippingAddress] = useState({
     street: '', city: '', state: '', pincode: '', name: '', phone: ''
   });
@@ -32,6 +34,44 @@ const CheckoutPage = () => {
     };
     fetchCart();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    usersAPI.getPreferences()
+      .then((res) => {
+        if (cancelled) return;
+        const savedMethod = res.data?.data?.checkout?.paymentMethod || 'cod';
+        lastSavedPaymentMethod.current = savedMethod;
+        setPaymentMethod(savedMethod);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          toast.error(error.response?.data?.message || 'Could not load your checkout preferences');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPaymentPreferenceReady(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!paymentPreferenceReady || paymentMethod === lastSavedPaymentMethod.current) return undefined;
+
+    const timeout = setTimeout(() => {
+      usersAPI.updatePreferences({ checkout: { paymentMethod } })
+        .then(() => {
+          lastSavedPaymentMethod.current = paymentMethod;
+        })
+        .catch((error) => {
+          toast.error(error.response?.data?.message || 'Could not save your checkout preferences');
+        });
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [paymentMethod, paymentPreferenceReady]);
 
   const subtotal = cart?.items?.reduce((sum, item) => sum + item.price * item.quantity, 0) || 0;
   const tax = subtotal * 0.18;
@@ -133,7 +173,7 @@ const CheckoutPage = () => {
               <div className="space-y-3">
                 {[{ val: 'cod', label: 'Cash on Delivery', desc: 'Pay when your order arrives' }, { val: 'online', label: 'Online Payment', desc: 'Credit/Debit card, UPI, Net Banking' }].map(opt => (
                   <label key={opt.val} className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-colors ${paymentMethod === opt.val ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
-                    <input type="radio" name="payment" value={opt.val} checked={paymentMethod === opt.val} onChange={e => setPaymentMethod(e.target.value)} className="w-4 h-4 text-blue-600" />
+                    <input type="radio" name="payment" value={opt.val} checked={paymentMethod === opt.val} onChange={e => setPaymentMethod(e.target.value)} disabled={!paymentPreferenceReady} className="w-4 h-4 text-blue-600" />
                     <div>
                       <p className="font-semibold text-gray-900">{opt.label}</p>
                       <p className="text-sm text-gray-500">{opt.desc}</p>

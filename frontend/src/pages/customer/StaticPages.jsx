@@ -5,6 +5,7 @@ import {
   Send, HelpCircle, ChevronDown, ChevronUp, Sparkles
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { contactAPI } from '../../services/api';
 
 export const AboutPage = () => {
   return (
@@ -98,18 +99,22 @@ export const ContactPage = () => {
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.message) {
       toast.error('Please fill in all required fields');
       return;
     }
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      await contactAPI.submit(formData);
       toast.success('Thank you! Your inquiry has been submitted. Our team will contact you shortly.');
       setFormData({ name: '', email: '', subject: '', message: '' });
-    }, 600);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to submit your inquiry');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

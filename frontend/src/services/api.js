@@ -144,6 +144,13 @@ export const usersAPI = {
   addAddress: (data) => api.post('/users/address', data),
   updateAddress: (id, data) => api.put(`/users/address/${id}`, data),
   deleteAddress: (id) => api.delete(`/users/address/${id}`),
+  getPreferences: () => api.get('/users/preferences'),
+  updatePreferences: (data) => api.put('/users/preferences', data),
+};
+
+export const contactAPI = {
+  submit: (data) => api.post('/contact', data),
+  getAll: (params) => api.get('/contact', { params }),
 };
 
 export default api;

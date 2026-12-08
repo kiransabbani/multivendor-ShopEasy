@@ -1,26 +1,136 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../../components/product/ProductCard';
 import ProductGrid from '../../components/product/ProductGrid';
-import { productsAPI, categoriesAPI } from '../../services/api';
+import { productsAPI, categoriesAPI, usersAPI } from '../../services/api';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { Filter, X } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import toast from 'react-hot-toast';
+
+const DEFAULT_BROWSE_PREFERENCES = {
+  category: '',
+  minPrice: '0',
+  maxPrice: '100000',
+  rating: 0,
+  inStockOnly: false,
+  sortBy: 'recommended'
+};
 
 const BrowsePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  const initialUrlPreferences = useRef({
+    category: searchParams.get('category') || '',
+    sortBy: searchParams.get('sort') || ''
+  });
+  const lastSavedPreferences = useRef(null);
 
   // Filters state
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
-  const [priceRange, setPriceRange] = useState({ min: 0, max: 100000 });
+  const [priceRange, setPriceRange] = useState({
+    min: DEFAULT_BROWSE_PREFERENCES.minPrice,
+    max: DEFAULT_BROWSE_PREFERENCES.maxPrice
+  });
   const [selectedRating, setSelectedRating] = useState(0);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'recommended');
 
   const searchQuery = searchParams.get('search') || '';
+
+  useEffect(() => {
+    if (authLoading) return undefined;
+
+    if (!isAuthenticated) {
+      lastSavedPreferences.current = { ...DEFAULT_BROWSE_PREFERENCES };
+      setSelectedCategory(initialUrlPreferences.current.category);
+      setPriceRange({
+        min: DEFAULT_BROWSE_PREFERENCES.minPrice,
+        max: DEFAULT_BROWSE_PREFERENCES.maxPrice
+      });
+      setSelectedRating(0);
+      setInStockOnly(false);
+      setSortBy(initialUrlPreferences.current.sortBy || DEFAULT_BROWSE_PREFERENCES.sortBy);
+      setPreferencesReady(true);
+      return undefined;
+    }
+
+    setPreferencesReady(false);
+    setSelectedCategory(initialUrlPreferences.current.category);
+    setPriceRange({
+      min: DEFAULT_BROWSE_PREFERENCES.minPrice,
+      max: DEFAULT_BROWSE_PREFERENCES.maxPrice
+    });
+    setSelectedRating(DEFAULT_BROWSE_PREFERENCES.rating);
+    setInStockOnly(DEFAULT_BROWSE_PREFERENCES.inStockOnly);
+    setSortBy(initialUrlPreferences.current.sortBy || DEFAULT_BROWSE_PREFERENCES.sortBy);
+
+    let cancelled = false;
+    usersAPI.getPreferences()
+      .then((res) => {
+        if (cancelled) return;
+        const saved = { ...DEFAULT_BROWSE_PREFERENCES, ...(res.data?.data?.browse || {}) };
+        lastSavedPreferences.current = { ...saved };
+        setSelectedCategory(initialUrlPreferences.current.category || saved.category);
+        setPriceRange({ min: saved.minPrice, max: saved.maxPrice });
+        setSelectedRating(saved.rating);
+        setInStockOnly(saved.inStockOnly);
+        setSortBy(initialUrlPreferences.current.sortBy || saved.sortBy);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          lastSavedPreferences.current = { ...DEFAULT_BROWSE_PREFERENCES };
+          toast.error(error.response?.data?.message || 'Could not load your saved browse preferences');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPreferencesReady(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isAuthenticated, user?._id]);
+
+  useEffect(() => {
+    if (!preferencesReady || authLoading || !isAuthenticated) return undefined;
+
+    const preferences = {
+      category: selectedCategory,
+      minPrice: String(priceRange.min),
+      maxPrice: String(priceRange.max),
+      rating: selectedRating,
+      inStockOnly,
+      sortBy
+    };
+    if (JSON.stringify(preferences) === JSON.stringify(lastSavedPreferences.current)) return undefined;
+
+    const timeout = setTimeout(() => {
+      usersAPI.updatePreferences({ browse: preferences })
+        .then(() => {
+          lastSavedPreferences.current = preferences;
+        })
+        .catch((error) => {
+          toast.error(error.response?.data?.message || 'Could not save your browse preferences');
+        });
+    }, 500);
+
+    return () => clearTimeout(timeout);
+  }, [
+    authLoading,
+    inStockOnly,
+    isAuthenticated,
+    preferencesReady,
+    priceRange,
+    selectedCategory,
+    selectedRating,
+    sortBy
+  ]);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -41,6 +151,8 @@ const BrowsePage = () => {
   }, []);
 
   useEffect(() => {
+    if (!preferencesReady) return undefined;
+
     const fetchProducts = async () => {
       setLoading(true);
       try {
@@ -63,7 +175,8 @@ const BrowsePage = () => {
       }
     };
     fetchProducts();
-  }, [searchQuery, selectedCategory, priceRange, selectedRating, inStockOnly, sortBy]);
+    return undefined;
+  }, [preferencesReady, searchQuery, selectedCategory, priceRange, selectedRating, inStockOnly, sortBy]);
 
   const handleCategoryChange = (slug) => {
     setSelectedCategory(selectedCategory === slug ? '' : slug);
@@ -261,7 +374,10 @@ const BrowsePage = () => {
               <button 
                 onClick={() => {
                   setSelectedCategory('');
-                  setPriceRange({ min: 0, max: 100000 });
+                  setPriceRange({
+                    min: DEFAULT_BROWSE_PREFERENCES.minPrice,
+                    max: DEFAULT_BROWSE_PREFERENCES.maxPrice
+                  });
                   setSelectedRating(0);
                   setInStockOnly(false);
                 }}
