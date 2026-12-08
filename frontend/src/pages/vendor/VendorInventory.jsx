@@ -5,6 +5,31 @@ import { inventoryAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../../components/common/SkeletonLoader';
 
+const normalizeInventoryItem = (item) => {
+  const product = item.product || item;
+  const statusMap = {
+    critical: 'OUT_OF_STOCK',
+    low: 'LOW_STOCK',
+    sufficient: 'IN_STOCK',
+    overstock: 'OVERSTOCK',
+  };
+  const stock = item.currentStock ?? item.stock ?? 0;
+  const dailyDemand = item.avgDailyDemand ?? item.dailyDemand ?? 0;
+
+  return {
+    ...item,
+    _id: item._id || product._id,
+    name: product.name || 'Unnamed product',
+    sku: product.sku || 'N/A',
+    stock,
+    dailyDemand,
+    safetyStock: item.safetyStock ?? 0,
+    reorderPoint: item.reorderPoint ?? 0,
+    stockoutDays: item.stockDays ?? item.stockoutDays ?? (dailyDemand > 0 ? stock / dailyDemand : 999),
+    status: statusMap[item.status] || item.status || 'IN_STOCK',
+  };
+};
+
 const VendorInventory = () => {
   const [inventory, setInventory] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -19,7 +44,7 @@ const VendorInventory = () => {
       const res = await inventoryAPI.getVendorInventory();
       const items = res.data?.data || res.data?.inventory || res.data || [];
       if (Array.isArray(items) && items.length > 0) {
-        setInventory(items);
+        setInventory(items.map(normalizeInventoryItem));
       } else {
         setInventory([
           { _id: '1', name: 'Wireless Earbuds Pro', sku: 'WE-001', stock: 12, dailyDemand: 5, safetyStock: 20, reorderPoint: 25, status: 'LOW_STOCK', stockoutDays: 2 },

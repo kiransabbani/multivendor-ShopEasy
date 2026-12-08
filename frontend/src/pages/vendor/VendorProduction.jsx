@@ -6,41 +6,7 @@ import EmptyState from '../../components/common/EmptyState';
 import { CardSkeleton } from '../../components/common/SkeletonLoader';
 import toast from 'react-hot-toast';
 
-const INITIAL_DEMO_PRODUCTION = [
-  { 
-    _id: 'prd-1', 
-    name: 'Wireless Noise-Canceling Earbuds Pro', 
-    required: 200, 
-    current: 12, 
-    capacity: 50, 
-    status: 'PENDING', 
-    hike: 'CRITICAL',
-    targetDate: '3 days from now'
-  },
-  { 
-    _id: 'prd-2', 
-    name: 'Portable Bluetooth 360 Bass Speaker', 
-    required: 150, 
-    current: 4, 
-    capacity: 30, 
-    status: 'IN_PROGRESS', 
-    hike: 'HIGH',
-    targetDate: '5 days from now'
-  },
-  { 
-    _id: 'prd-3', 
-    name: 'Smart Fitness Tracker & Watch', 
-    required: 80, 
-    current: 45, 
-    capacity: 40, 
-    status: 'COMPLETED', 
-    hike: 'NORMAL',
-    targetDate: 'Completed today'
-  }
-];
-
 const VendorProduction = () => {
-  void INITIAL_DEMO_PRODUCTION;
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);

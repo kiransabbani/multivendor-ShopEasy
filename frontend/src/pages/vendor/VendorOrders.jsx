@@ -8,65 +8,9 @@ import { TableSkeleton } from '../../components/common/SkeletonLoader';
 import StatusBadge from '../../components/common/StatusBadge';
 import toast from 'react-hot-toast';
 
-const INITIAL_DEMO_ORDERS = [
-  { 
-    _id: 'ORD-9821', 
-    customer: { name: 'Rahul Sharma', email: 'rahul.s@example.com', phone: '+91 98765 43210' }, 
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(), 
-    totalAmount: 8998,
-    status: 'PENDING',
-    paymentStatus: 'PAID',
-    paymentMethod: 'UPI',
-    shippingAddress: { street: '124 MG Road, Indiranagar', city: 'Bengaluru', state: 'Karnataka', zipCode: '560038' },
-    items: [
-      { product: { name: 'Wireless Noise-Canceling Earbuds Pro', price: 4499, images: ['https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=100&q=80'] }, quantity: 2, price: 4499 }
-    ]
-  },
-  { 
-    _id: 'ORD-9819', 
-    customer: { name: 'Priya Patel', email: 'priya.patel@example.com', phone: '+91 91234 56789' }, 
-    createdAt: new Date(Date.now() - 86400000).toISOString(), 
-    totalAmount: 5999, 
-    status: 'PROCESSING', 
-    paymentStatus: 'PAID',
-    paymentMethod: 'CARD',
-    shippingAddress: { street: '45 Lake View Heights, Powai', city: 'Mumbai', state: 'Maharashtra', zipCode: '400076' },
-    items: [
-      { product: { name: 'Smart Fitness Tracker & Watch', price: 5999, images: ['https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=100&q=80'] }, quantity: 1, price: 5999 }
-    ]
-  },
-  { 
-    _id: 'ORD-9805', 
-    customer: { name: 'Amit Kumar', email: 'amit.k@example.com', phone: '+91 99887 76655' }, 
-    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), 
-    totalAmount: 2499, 
-    status: 'SHIPPED', 
-    paymentStatus: 'PAID',
-    paymentMethod: 'NETBANKING',
-    shippingAddress: { street: '78 Sector 18', city: 'Noida', state: 'Uttar Pradesh', zipCode: '201301' },
-    items: [
-      { product: { name: 'Portable Bluetooth 360 Bass Speaker', price: 2499, images: ['https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=100&q=80'] }, quantity: 1, price: 2499 }
-    ]
-  },
-  { 
-    _id: 'ORD-9788', 
-    customer: { name: 'Sneha Reddy', email: 'sneha.r@example.com', phone: '+91 98490 12345' }, 
-    createdAt: new Date(Date.now() - 86400000 * 4).toISOString(), 
-    totalAmount: 12999, 
-    status: 'DELIVERED', 
-    paymentStatus: 'PAID',
-    paymentMethod: 'UPI',
-    shippingAddress: { street: '12 Jubilee Hills Road 36', city: 'Hyderabad', state: 'Telangana', zipCode: '500033' },
-    items: [
-      { product: { name: 'Premium Leather Ergonomic Office Chair', price: 12999, images: ['https://images.unsplash.com/photo-1580481077195-c94318c5e9c0?w=100&q=80'] }, quantity: 1, price: 12999 }
-    ]
-  }
-];
-
 const STATUS_TABS = ['ALL', 'PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 
 const VendorOrders = () => {
-  void INITIAL_DEMO_ORDERS;
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');

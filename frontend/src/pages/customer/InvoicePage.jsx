@@ -16,22 +16,7 @@ const InvoicePage = () => {
         const res = await invoiceAPI.getById(id);
         setInvoice(res.data);
       } catch (error) {
-        // Fallback demo data
-        setInvoice({
-          invoiceNumber: `INV-${id.substring(0, 8).toUpperCase()}`,
-          date: new Date().toISOString(),
-          customer: { name: 'Rahul Sharma', email: 'rahul@example.com', phone: '9876543210' },
-          shippingAddress: { street: '123 Tech Park', city: 'Bangalore', state: 'Karnataka', zipCode: '560001' },
-          vendor: { storeName: 'AudioTech India', address: '45 Electronics Ave, Mumbai, 400001', gstNumber: '22AAAAA0000A1Z5' },
-          items: [
-            { name: 'Wireless Headphones', quantity: 1, unitPrice: 3499, total: 3499 }
-          ],
-          subTotal: 3499,
-          taxRate: 5,
-          taxAmount: 175,
-          shipping: 0,
-          grandTotal: 3674
-        });
+        setInvoice(null);
       } finally {
         setLoading(false);
       }

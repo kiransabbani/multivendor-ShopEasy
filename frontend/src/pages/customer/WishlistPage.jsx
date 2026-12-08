@@ -17,11 +17,7 @@ const WishlistPage = () => {
       const res = await wishlistAPI.get();
       setWishlistItems(res.data.items || []);
     } catch (error) {
-      // Mock data
-      setWishlistItems([
-        { _id: '1', product: { _id: 'p1', name: 'Premium Leather Wallet', price: 1499, images: ['https://images.unsplash.com/photo-1627123424574-724758594e93?w=500&auto=format&fit=crop&q=80'], vendor: { storeName: 'FashionHub' }, stock: 15 } },
-        { _id: '2', product: { _id: 'p2', name: 'Mechanical Gaming Keyboard', price: 4999, images: ['https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500&auto=format&fit=crop&q=80'], vendor: { storeName: 'TechStore' }, stock: 5 } }
-      ]);
+      setWishlistItems([]);
     } finally {
       setLoading(false);
     }

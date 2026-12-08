@@ -1,4 +1,5 @@
-# 🛒 AI-Driven Multi-Vendor E-Commerce Platform
+http://localhost:3000
+http://127.0.0.1:3000# 🛒 AI-Driven Multi-Vendor E-Commerce Platform
 
 > Demand Forecasting · Smart Inventory · Production Planning · Production Hike Recommendations
 

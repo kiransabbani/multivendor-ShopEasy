@@ -27,7 +27,7 @@ const AdminLayout = () => {
   ];
 
   return (
-    <div className="flex h-screen bg-gray-100 overflow-hidden">
+    <div className="flex h-screen bg-slate-100 overflow-hidden">
       {/* Mobile backdrop overlay */}
       {isSidebarOpen && (
         <div 
@@ -43,7 +43,7 @@ const AdminLayout = () => {
         }`}
       >
         <div>
-          <div className="h-16 flex items-center justify-between px-6 bg-gray-950 border-b border-gray-800">
+          <div className="h-16 flex items-center justify-between px-6 bg-gradient-to-r from-gray-950 to-rose-950 border-b border-white/10">
             <Link to="/admin/dashboard" className="flex items-center space-x-2">
               <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-red-400 to-orange-400">
                 Admin Panel
@@ -57,7 +57,8 @@ const AdminLayout = () => {
             </button>
           </div>
           
-          <div className="p-3 overflow-y-auto max-h-[calc(100vh-180px)]">
+          <div className="p-4 overflow-y-auto max-h-[calc(100vh-180px)]">
+            <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-500">Control center</p>
             <nav className="space-y-1">
               {navigation.map((item) => {
                 const isActive = location.pathname === item.href;
@@ -100,7 +101,7 @@ const AdminLayout = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-16 bg-white shadow-sm border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10">
+        <header className="h-16 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200/80 flex items-center justify-between px-4 sm:px-6 z-10">
           <div className="flex items-center space-x-3">
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -109,9 +110,12 @@ const AdminLayout = () => {
             >
               <Menu className="h-6 w-6" />
             </button>
-            <h1 className="text-base font-semibold text-gray-800 hidden sm:block">
+            <div className="hidden sm:block">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-600">Administration</p>
+              <h1 className="text-base font-bold text-gray-900">
               {navigation.find(n => n.href === location.pathname)?.name || 'Admin'}
-            </h1>
+              </h1>
+            </div>
           </div>
 
           <div className="flex items-center space-x-4">
@@ -132,7 +136,7 @@ const AdminLayout = () => {
           </div>
         </header>
 
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50/70 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

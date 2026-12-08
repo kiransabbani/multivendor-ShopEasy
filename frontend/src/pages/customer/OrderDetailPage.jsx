@@ -19,25 +19,7 @@ const OrderDetailPage = () => {
         const res = await ordersAPI.getById(id);
         setOrder(res.data);
       } catch (error) {
-        // Fallback for demo
-        setOrder({
-          _id: id || 'ORD-89301',
-          date: new Date().toISOString(),
-          status: 'PROCESSING',
-          paymentMethod: 'ONLINE',
-          subTotal: 3499,
-          shippingFee: 0,
-          tax: 175,
-          totalAmount: 3674,
-          shippingAddress: { street: '123 Tech Park', city: 'Bangalore', state: 'Karnataka', zipCode: '560001', phone: '9876543210' },
-          items: [
-            { product: { _id: '1', name: 'Wireless Noise Canceling Headphones', images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&auto=format&fit=crop&q=80'] }, price: 3499, quantity: 1, vendor: { storeName: 'AudioTech India' } }
-          ],
-          trackingHistory: [
-            { status: 'PENDING', date: new Date(Date.now() - 86400000).toISOString(), note: 'Order placed successfully' },
-            { status: 'PROCESSING', date: new Date().toISOString(), note: 'Seller is preparing your order' }
-          ]
-        });
+        setOrder(null);
       } finally {
         setLoading(false);
       }

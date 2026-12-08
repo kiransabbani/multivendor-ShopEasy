@@ -41,18 +41,18 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="bg-white shadow-sm sticky top-0 z-50">
+    <nav className="bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           {/* Logo & Brand */}
           <div className="flex items-center space-x-6">
-            <Link to="/" className="flex-shrink-0 flex items-center space-x-2">
+            <Link to="/" className="flex-shrink-0 flex items-center space-x-2 group">
               <span className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600">
                 ShopEasy
               </span>
             </Link>
             <div className="hidden lg:flex items-center space-x-4 text-sm font-medium text-gray-600">
-              <Link to="/browse" className="hover:text-blue-600 transition-colors">
+              <Link to="/browse" className="hover:text-blue-600 transition-colors py-2">
                 Browse Products
               </Link>
             </div>

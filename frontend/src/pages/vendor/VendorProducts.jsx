@@ -8,49 +8,6 @@ import EmptyState from '../../components/common/EmptyState';
 import { TableSkeleton } from '../../components/common/SkeletonLoader';
 import toast from 'react-hot-toast';
 
-const INITIAL_DEMO_PRODUCTS = [
-  { 
-    _id: 'p1', 
-    name: 'Wireless Noise-Canceling Earbuds Pro', 
-    category: { _id: 'c1', name: 'Electronics' }, 
-    price: 4499, 
-    stock: 28, 
-    minStockLevel: 10,
-    sku: 'EAR-PRO-01',
-    images: ['https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=300&q=80']
-  },
-  { 
-    _id: 'p2', 
-    name: 'Smart Fitness Tracker & Heart Rate Watch', 
-    category: { _id: 'c1', name: 'Electronics' }, 
-    price: 5999, 
-    stock: 45, 
-    minStockLevel: 15,
-    sku: 'WTC-FIT-02',
-    images: ['https://images.unsplash.com/photo-1579586337278-3befd40fd17a?w=300&q=80']
-  },
-  { 
-    _id: 'p3', 
-    name: 'Portable Bluetooth 360 Bass Speaker', 
-    category: { _id: 'c1', name: 'Electronics' }, 
-    price: 2499, 
-    stock: 4, 
-    minStockLevel: 10,
-    sku: 'SPK-BLU-03',
-    images: ['https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=300&q=80']
-  },
-  { 
-    _id: 'p4', 
-    name: 'Premium Leather Ergonomic Office Chair', 
-    category: { _id: 'c2', name: 'Home & Kitchen' }, 
-    price: 12999, 
-    stock: 12, 
-    minStockLevel: 5,
-    sku: 'CHR-LEA-04',
-    images: ['https://images.unsplash.com/photo-1580481077195-c94318c5e9c0?w=300&q=80']
-  }
-];
-
 const DEFAULT_CATEGORIES = [
   { _id: 'c1', name: 'Electronics' },
   { _id: 'c2', name: 'Home & Kitchen' },
@@ -60,7 +17,6 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const VendorProducts = () => {
-  void INITIAL_DEMO_PRODUCTS;
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [loading, setLoading] = useState(true);
@@ -95,7 +51,7 @@ const VendorProducts = () => {
       const list = res.data?.data || res.data?.products || res.data || [];
       setProducts(Array.isArray(list) ? list : []);
     } catch (err) {
-      console.warn('Backend API unavailable, using demo products catalog');
+      console.warn('Backend API unavailable; product catalog is empty');
       setProducts([]);
     } finally {
       setLoading(false);

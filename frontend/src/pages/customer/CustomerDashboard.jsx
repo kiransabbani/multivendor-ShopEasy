@@ -7,25 +7,6 @@ import { formatCurrency, formatDate, getOrderStatusColor, getProductImageUrl } f
 import { ShoppingBag, Heart, Package, User, ArrowRight, Star, Clock, MapPin } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 
-const DEMO_ORDERS = [
-  { _id: 'ORD-9821', totalAmount: 8998, status: 'DELIVERED', createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), items: [{ product: { name: 'Sony WH-1000XM4 Headphones' }, quantity: 1 }] },
-  { _id: 'ORD-9819', totalAmount: 5999, status: 'PROCESSING', createdAt: new Date(Date.now() - 86400000).toISOString(), items: [{ product: { name: 'Smart Fitness Tracker' }, quantity: 1 }] },
-  { _id: 'ORD-9805', totalAmount: 2499, status: 'SHIPPED', createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), items: [{ product: { name: 'Bluetooth Speaker' }, quantity: 1 }] },
-];
-
-const DEMO_WISHLIST = [
-  { _id: 'w1', product: { _id: 'prod-f1', name: 'Sony WH-1000XM4 Headphones', price: 19990, images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&auto=format&fit=crop&q=80'] } },
-  { _id: 'w2', product: { _id: 'prod-f5', name: 'Pro Smart Fitness Watch', price: 4999, images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&auto=format&fit=crop&q=80'] } },
-  { _id: 'w3', product: { _id: 'prod-f9', name: 'Mechanical RGB Gaming Keyboard', price: 3499, images: ['https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=300&auto=format&fit=crop&q=80'] } },
-];
-
-const RECOMMENDED = [
-  { _id: 'r1', name: 'Pure Vitamin C Serum', category: 'Beauty', price: 899, comparePrice: 1299, rating: 4.9, numReviews: 532, images: ['https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=300&auto=format&fit=crop&q=80'], vendor: { storeName: 'Organic Glow' } },
-  { _id: 'r2', name: 'Ergonomic Wireless Mouse', category: 'Electronics', price: 1199, comparePrice: 1799, rating: 4.6, numReviews: 184, images: ['https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=300&auto=format&fit=crop&q=80'], vendor: { storeName: 'GadgetZone' } },
-  { _id: 'r3', name: 'Organic Forest Honey (500g)', category: 'Groceries', price: 649, comparePrice: 799, rating: 4.9, numReviews: 410, images: ['https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=300&auto=format&fit=crop&q=80'], vendor: { storeName: 'Organic Essentials' } },
-  { _id: 'r4', name: 'Premium Yoga Mat', category: 'Sports', price: 1299, comparePrice: 1899, rating: 4.7, numReviews: 94, images: ['https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?w=300&auto=format&fit=crop&q=80'], vendor: { storeName: 'Peak Athletics' } },
-];
-
 const CustomerDashboard = () => {
   const { user } = useAuth();
   const { cartCount } = useCart();
@@ -43,20 +24,20 @@ const CustomerDashboard = () => {
 
         if (ordersRes.status === 'fulfilled') {
           const data = ordersRes.value.data?.data || ordersRes.value.data || [];
-          setOrders(Array.isArray(data) && data.length > 0 ? data.slice(0, 3) : DEMO_ORDERS);
+          setOrders(Array.isArray(data) ? data.slice(0, 3) : []);
         } else {
-          setOrders(DEMO_ORDERS);
+          setOrders([]);
         }
 
         if (wishlistRes.status === 'fulfilled') {
           const data = wishlistRes.value.data?.data?.items || wishlistRes.value.data?.items || [];
-          setWishlistItems(Array.isArray(data) && data.length > 0 ? data.slice(0, 3) : DEMO_WISHLIST);
+          setWishlistItems(Array.isArray(data) ? data.slice(0, 3) : []);
         } else {
-          setWishlistItems(DEMO_WISHLIST);
+          setWishlistItems([]);
         }
       } catch {
-        setOrders(DEMO_ORDERS);
-        setWishlistItems(DEMO_WISHLIST);
+        setOrders([]);
+        setWishlistItems([]);
       } finally {
         setLoading(false);
       }
@@ -256,16 +237,16 @@ const CustomerDashboard = () => {
           </div>
         )}
 
-        {/* Recommended For You */}
+        {/* Wishlist */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-gray-900">Recommended For You</h2>
+            <h2 className="text-lg font-bold text-gray-900">Wishlist</h2>
             <Link to="/browse" className="text-sm font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1">
               Browse All <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {RECOMMENDED.map(product => (
+            {wishlistItems.map(product => (
               <Link key={product._id} to={`/product/${product._id}`}
                 className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-all"
               >

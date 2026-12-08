@@ -44,13 +44,13 @@ const ProductCard = ({ product }) => {
   };
 
   return (
-    <Link to={isPersistedProduct ? `/product/${product._id}` : '/browse'} className="group bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-300 flex flex-col justify-between">
-      <div className="relative h-48 bg-gray-100 flex items-center justify-center overflow-hidden">
+    <Link to={isPersistedProduct ? `/product/${product._id}` : '/browse'} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+      <div className="relative h-52 bg-gray-100 flex items-center justify-center overflow-hidden">
         <img 
           src={getProductImageUrl(product)} 
           alt={product.name} 
           onError={(e) => handleImageError(e)}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
         {product.comparePrice > product.price && (
@@ -60,14 +60,15 @@ const ProductCard = ({ product }) => {
         )}
         <button 
           onClick={toggleWishlist}
-          className="absolute top-2 right-2 p-1.5 bg-white rounded-full text-gray-400 hover:text-red-500 shadow-sm transition-colors"
+          aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+          className="absolute top-3 right-3 p-2 bg-white/95 backdrop-blur-sm rounded-full text-gray-400 hover:text-red-500 shadow-sm transition-all hover:scale-110"
         >
           <Heart className={`w-5 h-5 ${inWishlist ? 'fill-red-500 text-red-500' : ''}`} />
         </button>
       </div>
       
       <div className="p-4">
-        <h3 className="text-gray-800 font-medium truncate mb-1">{product.name}</h3>
+        <h3 className="text-gray-900 font-semibold truncate mb-1">{product.name}</h3>
         <p className="text-gray-500 text-xs mb-2 truncate">Sold by: {product.vendor?.storeName || 'Unknown Vendor'}</p>
         
         <div className="mb-3">
@@ -83,7 +84,8 @@ const ProductCard = ({ product }) => {
           </div>
           <button 
             onClick={handleAddToCart}
-            className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"
+            aria-label={`Add ${product.name} to cart`}
+            className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all hover:scale-105"
           >
             <ShoppingCart className="w-5 h-5" />
           </button>

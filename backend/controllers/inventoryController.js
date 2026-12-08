@@ -47,6 +47,7 @@ exports.getInventory = async (req, res, next) => {
           image: product.images[0]
         },
         currentStock: product.stock,
+        safetyStock: product.safetyStock,
         avgDailyDemand: Math.round(avgDailyDemand * 100) / 100,
         reorderPoint: Math.round(reorderPoint),
         recommendedInventory: Math.round(recommendedInventory),

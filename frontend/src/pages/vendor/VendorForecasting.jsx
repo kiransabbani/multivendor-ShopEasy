@@ -52,23 +52,26 @@ const VendorForecasting = () => {
     };
 
     const setFallbackProducts = () => {
-      const demoProds = [
-        { _id: '1', name: 'Wireless Noise-Canceling Earbuds Pro', stock: 12, minStockLevel: 10 },
-        { _id: '2', name: 'Smart Fitness Tracker & Watch', stock: 45, minStockLevel: 15 },
-        { _id: '3', name: 'Portable Bluetooth 360 Bass Speaker', stock: 4, minStockLevel: 10 },
-      ];
-      setProducts(demoProds);
-      setSelectedProductId('1');
+      setProducts([]);
+      setSelectedProductId('');
     };
 
     loadProducts();
   }, []);
 
-  const currentProduct = products.find(p => p._id === selectedProductId) || products[0] || {
-    name: 'Wireless Earbuds',
-    stock: 12,
-    minStockLevel: 10
-  };
+  const currentProduct = products.find(p => p._id === selectedProductId) || products[0];
+
+  if (!currentProduct) {
+    return (
+      <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
+        <h1 className="text-xl font-bold text-gray-900">No products available</h1>
+        <p className="mt-2 text-sm text-gray-500">Add a product before running a demand forecast.</p>
+        <button onClick={() => navigate('/vendor/products')} className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+          Manage Products
+        </button>
+      </div>
+    );
+  }
 
   const chartData = generateProductData(Math.max(3, Math.floor(currentProduct.stock / 5)));
   const thirtyDayForecastUnits = chartData.forecast.reduce((sum, d) => sum + d.predicted, 0) * 2;

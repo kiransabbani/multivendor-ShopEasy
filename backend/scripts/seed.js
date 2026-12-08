@@ -28,43 +28,13 @@ const categoriesData = [
 ];
 
 const vendorsData = [
-  { storeName: 'TechMart', desc: 'Best electronics', type: 'Electronics' },
-  { storeName: 'FashionHub', desc: 'Latest fashion', type: 'Clothing' },
-  { storeName: 'HomeDecor Pro', desc: 'Beautiful home', type: 'Home & Living' },
-  { storeName: 'SportZone', desc: 'Sports gear', type: 'Sports' },
-  { storeName: 'BookWorld', desc: 'All the books', type: 'Books' }
+  {
+    storeName: 'Demo Vendor Store',
+    desc: 'A seeded vendor account for exploring the ShopEasy vendor dashboard.'
+  }
 ];
 
-const productsData = [
-  { name: 'Wireless Headphones', price: 2999, stock: 180, vendorIndex: 0, catIndex: 0 },
-  { name: 'Smart Watch', price: 8999, stock: 95, vendorIndex: 0, catIndex: 0 },
-  { name: 'Laptop Bag', price: 1499, stock: 30, vendorIndex: 0, catIndex: 0 },
-  { name: 'Bluetooth Speaker', price: 3499, stock: 60, vendorIndex: 0, catIndex: 0 },
-  { name: 'Men\'s T-Shirt', price: 599, stock: 250, vendorIndex: 1, catIndex: 1 },
-  { name: 'Women\'s Dress', price: 1299, stock: 120, vendorIndex: 1, catIndex: 1 },
-  { name: 'Running Shoes', price: 2499, stock: 75, vendorIndex: 1, catIndex: 1 },
-  { name: 'Yoga Mat', price: 899, stock: 45, vendorIndex: 3, catIndex: 3 },
-  { name: 'Dumbbell Set', price: 4599, stock: 20, vendorIndex: 3, catIndex: 3 },
-  { name: 'Football', price: 799, stock: 85, vendorIndex: 3, catIndex: 3 },
-  { name: 'Sofa Cushions Set', price: 1299, stock: 55, vendorIndex: 2, catIndex: 2 },
-  { name: 'Wall Art Canvas', price: 2199, stock: 38, vendorIndex: 2, catIndex: 2 },
-  { name: 'Table Lamp', price: 1899, stock: 42, vendorIndex: 2, catIndex: 2 },
-  { name: 'Novel: The Midnight Library', price: 349, stock: 200, vendorIndex: 4, catIndex: 4 },
-  { name: 'Python Programming Guide', price: 499, stock: 150, vendorIndex: 4, catIndex: 4 },
-  { name: 'Children\'s Story Collection', price: 299, stock: 175, vendorIndex: 4, catIndex: 4 },
-  { name: 'Face Serum Set', price: 1599, stock: 65, vendorIndex: 0, catIndex: 5 },
-  { name: 'Hair Care Kit', price: 1199, stock: 90, vendorIndex: 1, catIndex: 5 },
-  { name: 'LEGO Building Set', price: 3299, stock: 35, vendorIndex: 2, catIndex: 6 },
-  { name: 'Organic Spices Pack', price: 499, stock: 110, vendorIndex: 3, catIndex: 7 },
-  { name: '4K Smart LED Television', price: 32999, stock: 24, vendorIndex: 0, catIndex: 0 },
-  { name: 'USB-C Fast Charging Power Bank', price: 1799, stock: 140, vendorIndex: 0, catIndex: 0 },
-  { name: 'Linen Blend Everyday Kurta', price: 1899, stock: 85, vendorIndex: 1, catIndex: 1 },
-  { name: 'Adjustable Standing Desk', price: 15499, stock: 18, vendorIndex: 2, catIndex: 2 },
-  { name: 'Insulated Stainless Steel Bottle', price: 999, stock: 120, vendorIndex: 2, catIndex: 2 },
-  { name: 'Resistance Bands Training Kit', price: 1299, stock: 70, vendorIndex: 3, catIndex: 3 },
-  { name: 'The Art of Everyday Cooking', price: 699, stock: 95, vendorIndex: 4, catIndex: 4 },
-  { name: 'Daily Wellness Herbal Tea Box', price: 549, stock: 130, vendorIndex: 3, catIndex: 7 }
-];
+const productsData = [];
 
 const importData = async () => {
   try {
@@ -84,7 +54,7 @@ const importData = async () => {
     
     const vendorUsers = [];
     const vendors = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < vendorsData.length; i++) {
       const user = await User.create({ name: `Vendor ${i+1}`, email: `vendor${i+1}@multivendor.com`, password: 'vendor123', role: 'vendor' });
       vendorUsers.push(user);
       const vendor = await Vendor.create({
@@ -163,7 +133,7 @@ const importData = async () => {
     }
 
     // Orders (30 orders)
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 30 && vendors.length > 0; i++) {
       const customer = customers[Math.floor(Math.random() * customers.length)];
       const vendor = vendors[Math.floor(Math.random() * vendors.length)];
       const vendorProducts = products.filter(p => p.vendor.toString() === vendor._id.toString());

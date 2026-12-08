@@ -7,8 +7,8 @@ import { GoogleLogin } from '@react-oauth/google';
 
 const DEMO_CREDENTIALS = [
   { label: 'Admin', email: 'admin@multivendor.com', password: 'admin123', color: 'from-rose-500 to-red-600' },
-  { label: 'Vendor', email: 'vendor1@multivendor.com', password: 'vendor123', color: 'from-blue-500 to-indigo-600' },
   { label: 'Customer', email: 'customer1@example.com', password: 'customer123', color: 'from-emerald-500 to-teal-600' },
+  { label: 'Vendor', email: 'vendor1@multivendor.com', password: 'vendor123', color: 'from-violet-500 to-purple-600' },
 ];
 
 const LoginPage = () => {
@@ -241,9 +241,9 @@ const LoginPage = () => {
             </Link>
             <Link
               to="/vendor/register"
-              className="w-full flex justify-center items-center py-3 px-4 border-2 border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 transition-all"
+              className="w-full flex justify-center items-center py-3 px-4 border-2 border-indigo-200 rounded-xl text-sm font-semibold text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50 transition-all"
             >
-              Register as Vendor →
+              New vendor? Register your store →
             </Link>
           </div>
         </div>

@@ -31,7 +31,7 @@ const VendorLayout = () => {
   const storeName = user?.vendor?.storeName || user?.vendorDetails?.storeName || user?.name || 'Vendor Store';
 
   return (
-    <div className="flex h-screen bg-gray-100 overflow-hidden">
+    <div className="flex h-screen bg-slate-100 overflow-hidden">
       {/* Mobile backdrop overlay */}
       {isSidebarOpen && (
         <div 
@@ -48,7 +48,7 @@ const VendorLayout = () => {
       >
         <div>
           {/* Brand Header */}
-          <div className="h-16 flex items-center justify-between px-6 bg-[#1e293b] border-b border-gray-800">
+          <div className="h-16 flex items-center justify-between px-6 bg-gradient-to-r from-[#1e293b] to-[#172554] border-b border-white/10">
             <Link to="/vendor/dashboard" className="flex items-center space-x-2">
               <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-400">
                 ShopEasy Vendor
@@ -79,7 +79,8 @@ const VendorLayout = () => {
           </div>
 
           {/* Navigation Links */}
-          <div className="p-3 overflow-y-auto max-h-[calc(100vh-230px)]">
+          <div className="p-4 overflow-y-auto max-h-[calc(100vh-230px)]">
+            <p className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Workspace</p>
             <nav className="space-y-1">
               {navigation.map((item) => {
                 const isActive = location.pathname === item.href;
@@ -124,7 +125,7 @@ const VendorLayout = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header */}
-        <header className="h-16 bg-white shadow-sm border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10">
+        <header className="h-16 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200/80 flex items-center justify-between px-4 sm:px-6 z-10">
           <div className="flex items-center space-x-3">
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -133,9 +134,12 @@ const VendorLayout = () => {
             >
               <Menu className="h-6 w-6" />
             </button>
-            <h1 className="text-base font-semibold text-gray-800 hidden sm:block">
+            <div className="hidden sm:block">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">Vendor workspace</p>
+              <h1 className="text-base font-bold text-gray-900">
               {navigation.find(n => n.href === location.pathname)?.name || 'Vendor Portal'}
-            </h1>
+              </h1>
+            </div>
           </div>
 
           <div className="flex items-center space-x-4">
@@ -145,7 +149,7 @@ const VendorLayout = () => {
             >
               Storefront
             </Link>
-            <div className="flex items-center space-x-2 pl-2 border-l border-gray-200">
+            <div className="flex items-center space-x-2 pl-3 border-l border-gray-200">
               <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">
                 {storeName.charAt(0).toUpperCase()}
               </div>
@@ -157,7 +161,7 @@ const VendorLayout = () => {
         </header>
 
         {/* Page Content Viewport */}
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50/70 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

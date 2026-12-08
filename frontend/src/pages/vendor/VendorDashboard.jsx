@@ -1,21 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { vendorAPI } from '../../services/api';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Package, TrendingUp, AlertTriangle, AlertCircle, DollarSign, ShoppingCart } from 'lucide-react';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import { Package, TrendingUp, AlertTriangle, AlertCircle, ShoppingCart } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { formatCurrency, getStockStatusColor, getStockStatusLabel } from '../../utils/helpers';
+import { getStockStatusColor, getStockStatusLabel } from '../../utils/helpers';
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
 const EMPTY_DASHBOARD = {
   stats: {
-    revenue: 0,
     orders: 0,
     products: 0,
     customers: 0
   },
-  revenueData: [],
   orderStatusData: [],
   alerts: [],
   topProducts: [],
@@ -34,26 +32,22 @@ const VendorDashboard = () => {
         if (raw) {
           setDashboardData({
             stats: {
-              revenue: raw.totalRevenue ?? raw.totalSales ?? raw.stats?.revenue ?? 0,
               orders: raw.totalOrders ?? raw.stats?.orders ?? 0,
               products: raw.totalProducts ?? raw.stats?.products ?? 0,
               customers: raw.stats?.customers ?? 0
             },
-            revenueData: raw.revenueData || [],
             orderStatusData: raw.orderStatusData || [],
             alerts: raw.alerts || [],
             topProducts: (raw.bestSellers || []).map(p => ({
               _id: p._id,
               name: p.name,
-              sales: p.sold || 20,
-              revenue: (p.sold || 20) * (p.price || 1000),
+              sales: p.sold ?? 0,
               stock: p.stock,
               status: p.stock <= (p.minStockLevel || 10) ? 'LOW_STOCK' : 'IN_STOCK'
             })),
             recentOrders: (raw.recentOrders || []).map(o => ({
               _id: o._id,
               customer: typeof o.customer === 'object' ? (o.customer?.name || 'Customer') : (o.customer || 'Customer'),
-              total: o.totalAmount ?? o.subtotal ?? 0,
               status: (o.status || 'pending').toUpperCase(),
               date: o.createdAt || o.date || new Date().toISOString()
             }))
@@ -73,24 +67,19 @@ const VendorDashboard = () => {
   if (loading) return <LoadingSpinner />;
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
-        <div className="text-sm text-gray-500">Last updated: {new Date().toLocaleTimeString()}</div>
+    <div className="space-y-7">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 mb-1">Business overview</p>
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-gray-900">Dashboard Overview</h1>
+          <p className="text-sm text-gray-500 mt-1">Monitor your store performance and take action quickly.</p>
+        </div>
+        <div className="text-xs text-gray-500 bg-white border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">Updated {new Date().toLocaleTimeString()}</div>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center">
-          <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 mr-4">
-            <DollarSign className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Total Revenue</p>
-            <p className="text-2xl font-bold text-gray-900">{formatCurrency(dashboardData.stats.revenue)}</p>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 flex items-center hover:shadow-md transition-shadow">
           <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center text-green-600 mr-4">
             <ShoppingCart className="w-6 h-6" />
           </div>
@@ -99,7 +88,7 @@ const VendorDashboard = () => {
             <p className="text-2xl font-bold text-gray-900">{dashboardData.stats.orders}</p>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 flex items-center hover:shadow-md transition-shadow">
           <div className="w-12 h-12 rounded-lg bg-purple-100 flex items-center justify-center text-purple-600 mr-4">
             <Package className="w-6 h-6" />
           </div>
@@ -108,20 +97,11 @@ const VendorDashboard = () => {
             <p className="text-2xl font-bold text-gray-900">{dashboardData.stats.products}</p>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex items-center">
-          <div className="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center text-orange-600 mr-4">
-            <TrendingUp className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Avg. Order Value</p>
-            <p className="text-2xl font-bold text-gray-900">{formatCurrency(dashboardData.stats.revenue / dashboardData.stats.orders || 0)}</p>
-          </div>
-        </div>
       </div>
 
       {/* Alerts */}
       {dashboardData.alerts?.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
           <h2 className="text-lg font-bold text-gray-900 mb-4">Action Required</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {dashboardData.alerts.map((alert) => (
@@ -144,24 +124,9 @@ const VendorDashboard = () => {
         </div>
       )}
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 lg:col-span-2">
-          <h2 className="text-lg font-bold text-gray-900 mb-6">Revenue Overview</h2>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={dashboardData.revenueData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} tickFormatter={(value) => `₹${value}`} />
-                <Tooltip formatter={(value) => formatCurrency(value)} />
-                <Line type="monotone" dataKey="value" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 8 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+      {/* Order Status */}
+      <div className="grid grid-cols-1 gap-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
           <h2 className="text-lg font-bold text-gray-900 mb-6">Order Status</h2>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -196,7 +161,7 @@ const VendorDashboard = () => {
 
       {/* Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
           <div className="p-6 border-b border-gray-100 flex justify-between items-center">
             <h2 className="text-lg font-bold text-gray-900">Top Performing Products</h2>
             <Link to="/vendor/products" className="text-sm text-blue-600 hover:underline">View All</Link>
@@ -207,7 +172,6 @@ const VendorDashboard = () => {
                 <tr>
                   <th className="px-6 py-3">Product</th>
                   <th className="px-6 py-3">Sales</th>
-                  <th className="px-6 py-3">Revenue</th>
                   <th className="px-6 py-3">Status</th>
                 </tr>
               </thead>
@@ -216,7 +180,6 @@ const VendorDashboard = () => {
                   <tr key={product._id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">{product.name}</td>
                     <td className="px-6 py-4 text-gray-500">{product.sales}</td>
-                    <td className="px-6 py-4 text-gray-900 font-medium">{formatCurrency(product.revenue)}</td>
                     <td className="px-6 py-4">
                       <span className={`${getStockStatusColor(product.status)}`}>{getStockStatusLabel(product.status)}</span>
                     </td>
@@ -227,7 +190,7 @@ const VendorDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
           <div className="p-6 border-b border-gray-100 flex justify-between items-center">
             <h2 className="text-lg font-bold text-gray-900">Recent Orders</h2>
             <Link to="/vendor/orders" className="text-sm text-blue-600 hover:underline">View All</Link>
@@ -238,7 +201,6 @@ const VendorDashboard = () => {
                 <tr>
                   <th className="px-6 py-3">Order ID</th>
                   <th className="px-6 py-3">Customer</th>
-                  <th className="px-6 py-3">Amount</th>
                   <th className="px-6 py-3">Status</th>
                 </tr>
               </thead>
@@ -247,7 +209,6 @@ const VendorDashboard = () => {
                   <tr key={order._id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">{order._id}</td>
                     <td className="px-6 py-4 text-gray-500">{order.customer}</td>
-                    <td className="px-6 py-4 text-gray-900 font-medium">{formatCurrency(order.total)}</td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded-full text-xs font-bold ${
                         order.status === 'DELIVERED' ? 'bg-green-100 text-green-800' :

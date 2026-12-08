@@ -6,41 +6,7 @@ import EmptyState from '../../components/common/EmptyState';
 import { TableSkeleton } from '../../components/common/SkeletonLoader';
 import toast from 'react-hot-toast';
 
-const INITIAL_DEMO_REORDERS = [
-  { 
-    _id: 'ro-1', 
-    supplier: 'TechParts Global Ltd.', 
-    component: 'Lithium-Polymer Battery 500mAh', 
-    required: 1000, 
-    cost: 45, 
-    urgency: 'CRITICAL', 
-    status: 'PENDING',
-    leadTimeDays: 4
-  },
-  { 
-    _id: 'ro-2', 
-    supplier: 'AcousticComponents Co.', 
-    component: '40mm Neodymium Speaker Driver', 
-    required: 500, 
-    cost: 110, 
-    urgency: 'HIGH', 
-    status: 'PENDING',
-    leadTimeDays: 6
-  },
-  { 
-    _id: 'ro-3', 
-    supplier: 'Precision Micro Electronics', 
-    component: 'Bluetooth 5.3 SoC Receiver Chip', 
-    required: 1500, 
-    cost: 32, 
-    urgency: 'NORMAL', 
-    status: 'ORDERED',
-    leadTimeDays: 5
-  }
-];
-
 const VendorReorder = () => {
-  void INITIAL_DEMO_REORDERS;
   const [reorders, setReorders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
