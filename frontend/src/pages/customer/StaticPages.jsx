@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   Users, Target, ShieldCheck, Mail, Phone,
-  MapPin, Send, HelpCircle, ChevronDown, ChevronUp, Sparkles
+  Send, HelpCircle, ChevronDown, ChevronUp, Sparkles
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -130,22 +130,13 @@ export const ContactPage = () => {
               <div className="space-y-6 text-sm">
                 <div className="flex items-start gap-4">
                   <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5 text-blue-300" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-white">Headquarters</p>
-                    <p className="text-blue-100/80 mt-0.5">123 AI Street, Tech Park, Outer Ring Road, Bangalore, Karnataka 560001</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
                     <Mail className="w-5 h-5 text-blue-300" />
                   </div>
                   <div>
                     <p className="font-semibold text-white">Email Inquiries</p>
-                    <p className="text-blue-100/80 mt-0.5">support@shopeasy.com</p>
-                    <p className="text-blue-100/80">vendors@shopeasy.com</p>
+                    <a href="mailto:kiransabban04@gmail.com" className="text-blue-100/80 mt-0.5 hover:text-white">
+                      kiransabban04@gmail.com
+                    </a>
                   </div>
                 </div>
 
@@ -155,7 +146,9 @@ export const ContactPage = () => {
                   </div>
                   <div>
                     <p className="font-semibold text-white">Direct Line</p>
-                    <p className="text-blue-100/80 mt-0.5">+91 98765 43210</p>
+                    <a href="tel:+91824743892" className="text-blue-100/80 mt-0.5 hover:text-white">
+                      +91 8247438892
+                    </a>
                     <p className="text-xs text-blue-200/60 mt-0.5">Mon - Sat: 9:00 AM – 8:00 PM IST</p>
                   </div>
                 </div>

@@ -95,6 +95,14 @@ npm install
 npm run dev             # Start frontend on http://localhost:3000
 ```
 
+The Vite development server proxies `/api` requests to the backend on port 5000,
+so frontend access from another device on the same network does not require
+hard-coded `localhost` URLs or CORS changes. Open `http://<host-LAN-IP>:3000`
+from that device. For a separately hosted API, set `VITE_API_URL` in
+`frontend/.env` to its reachable base URL (including `/api`) and set the
+backend's `FRONTEND_URL` in `backend/.env` to the frontend origin; restart both
+servers after changing environment variables.
+
 ---
 
 ## 🔑 Demo Credentials

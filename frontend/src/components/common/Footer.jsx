@@ -45,10 +45,12 @@ const Footer = () => {
           <div>
             <h4 className="text-lg font-semibold mb-4">Contact</h4>
             <ul className="space-y-2 text-gray-400">
-              <li>123 AI Street, Tech Park</li>
-              <li>Bangalore, India 560001</li>
-              <li>Email: support@shopeasy.com</li>
-              <li>Phone: +91 98765 43210</li>
+              <li>
+                Email: <a href="mailto:kiransabban04@gmail.com" className="hover:text-white">kiransabban04@gmail.com</a>
+              </li>
+              <li>
+                Phone: <a href="tel:+91824743892" className="hover:text-white">+91 8247438892</a>
+              </li>
             </ul>
           </div>
         </div>

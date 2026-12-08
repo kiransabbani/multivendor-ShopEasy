@@ -91,8 +91,12 @@ export const AuthProvider = ({ children }) => {
     window.location.href = '/login';
   };
 
+  const updateUser = (updatedUser) => {
+    setUser((currentUser) => currentUser ? { ...currentUser, ...updatedUser } : currentUser);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, isAuthenticated: !!user, loading, login, googleLogin, register, logout }}>
+    <AuthContext.Provider value={{ user, token, isAuthenticated: !!user, loading, login, googleLogin, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
