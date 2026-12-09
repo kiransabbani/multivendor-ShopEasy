@@ -14,7 +14,8 @@ const OrderHistoryPage = () => {
     const fetchOrders = async () => {
       try {
         const res = await ordersAPI.getMyOrders();
-        setOrders(res.data.orders || []);
+        const data = res.data?.data ?? res.data?.orders ?? [];
+        setOrders(Array.isArray(data) ? data : []);
       } catch (error) {
         setOrders([]);
       } finally {
@@ -26,7 +27,9 @@ const OrderHistoryPage = () => {
 
   if (loading) return <LoadingSpinner />;
 
-  const filteredOrders = activeTab === 'ALL' ? orders : orders.filter(o => o.status === activeTab);
+  const filteredOrders = activeTab === 'ALL'
+    ? orders
+    : orders.filter(order => order.status?.toUpperCase() === activeTab);
 
   return (
     <div className="min-h-screen bg-gray-50 py-10">
@@ -37,7 +40,7 @@ const OrderHistoryPage = () => {
 
         {/* Status Filters */}
         <div className="flex space-x-2 border-b border-gray-200 mb-8 overflow-x-auto pb-2">
-          {['ALL', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((tab) => (
+          {['ALL', 'PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -94,21 +97,23 @@ const OrderHistoryPage = () => {
                   {order.items?.map((item, idx) => (
                     <div key={idx} className="flex items-center py-4 border-b border-gray-50 last:border-0 last:pb-0">
                       <img 
-                        src={getProductImageUrl(item.product)} 
+                        src={getProductImageUrl(item.product && typeof item.product === 'object' ? item.product : { image: item.image })}
                         alt="product" 
                         onError={(e) => handleImageError(e)}
                         className="w-16 h-16 object-cover rounded-lg border border-gray-200 mr-4" 
                       />
                       <div className="flex-1">
-                        <h4 className="font-bold text-gray-900">{item.product?.name || 'Product Details Unavailable'}</h4>
+                        <h4 className="font-bold text-gray-900">{item.product?.name || item.name || 'Product Details Unavailable'}</h4>
                         <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
                       </div>
-                      <Link to={`/product/${item.product?._id}`} className="text-blue-600 text-sm font-medium hover:underline hidden sm:block">View Product</Link>
+                      {(item.product?._id || typeof item.product === 'string') && (
+                        <Link to={`/product/${typeof item.product === 'string' ? item.product : item.product._id}`} className="text-blue-600 text-sm font-medium hover:underline hidden sm:block">View Product</Link>
+                      )}
                     </div>
                   ))}
                   
                   <div className="mt-6 flex justify-end space-x-4">
-                    {order.status === 'DELIVERED' && (
+                    {order.status?.toUpperCase() === 'DELIVERED' && (
                       <Link to={`/invoice/${order._id}`} className="px-4 py-2 text-sm font-medium border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">View Invoice</Link>
                     )}
                     <Link to={`/orders/${order._id}`} className="px-4 py-2 text-sm font-medium bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 flex items-center">

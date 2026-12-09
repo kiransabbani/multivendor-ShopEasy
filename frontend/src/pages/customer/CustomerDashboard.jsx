@@ -48,8 +48,8 @@ const CustomerDashboard = () => {
   if (loading) return <LoadingSpinner />;
 
   const firstName = user?.name?.split(' ')[0] || 'Customer';
-  const deliveredCount = orders.filter(o => o.status === 'DELIVERED').length;
-  const pendingCount = orders.filter(o => ['PENDING', 'PROCESSING', 'SHIPPED'].includes(o.status)).length;
+  const deliveredCount = orders.filter(o => o.status?.toUpperCase() === 'DELIVERED').length;
+  const pendingCount = orders.filter(o => ['PENDING', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(o.status?.toUpperCase())).length;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -118,7 +118,7 @@ const CustomerDashboard = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-gray-900 text-sm">#{typeof order._id === 'string' ? order._id.slice(-8).toUpperCase() : order._id}</p>
                       <p className="text-xs text-gray-500 mt-0.5 truncate">
-                        {order.items?.[0]?.product?.name || 'Order item'} {order.items?.length > 1 ? `+${order.items.length - 1} more` : ''}
+                        {order.items?.[0]?.name || order.items?.[0]?.product?.name || 'Order item'} {order.items?.length > 1 ? `+${order.items.length - 1} more` : ''}
                       </p>
                       <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
                         <Clock className="w-3 h-3" /> {formatDate(order.createdAt || order.date)}
@@ -135,10 +135,10 @@ const CustomerDashboard = () => {
                     >
                       Track Order
                     </Link>
-                    {order.status === 'DELIVERED' && (
+                    {order.status?.toUpperCase() === 'DELIVERED' && (
                       <span className="text-gray-300">•</span>
                     )}
-                    {order.status === 'DELIVERED' && (
+                    {order.status?.toUpperCase() === 'DELIVERED' && (
                       <Link to={`/invoice/${order._id}`} className="text-xs text-gray-500 font-medium hover:text-gray-700">
                         Download Invoice
                       </Link>
