@@ -6,7 +6,6 @@ import { Eye, EyeOff, ShoppingBag, Zap, TrendingUp, Shield } from 'lucide-react'
 import { GoogleLogin } from '@react-oauth/google';
 
 const DEMO_CREDENTIALS = [
-  { label: 'Admin', email: 'admin@multivendor.com', password: 'admin123', color: 'from-rose-500 to-red-600' },
   { label: 'Customer', email: 'customer1@example.com', password: 'customer123', color: 'from-emerald-500 to-teal-600' },
   { label: 'Vendor', email: 'vendor1@multivendor.com', password: 'vendor123', color: 'from-violet-500 to-purple-600' },
 ];

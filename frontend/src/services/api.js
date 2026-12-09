@@ -101,11 +101,6 @@ export const productionAPI = {
   updateAction: (id, action) => api.put(`/production/${id}/action`, { action }),
 };
 
-export const reorderAPI = {
-  getVendorReorder: () => api.get('/reorder/vendor'),
-  updateAction: (id, action, modifiedQuantity) => api.put(`/reorder/${id}/action`, { action, modifiedQuantity }),
-};
-
 export const adminAPI = {
   getDashboard: () => api.get('/analytics/admin'),
   getAnalytics: (params) => api.get('/analytics/admin', { params }),

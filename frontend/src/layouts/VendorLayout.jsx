@@ -3,7 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
   LayoutDashboard, Package, BarChart3, TrendingUp, 
-  LogOut, Factory, RotateCw, ShoppingCart, User, Menu, X, ArrowLeft
+  LogOut, Factory, ShoppingCart, User, Menu, X, ArrowLeft
 } from 'lucide-react';
 
 const VendorLayout = () => {
@@ -22,7 +22,6 @@ const VendorLayout = () => {
     { name: 'Inventory', href: '/vendor/inventory', icon: BarChart3 },
     { name: 'Forecasting', href: '/vendor/forecasting', icon: TrendingUp },
     { name: 'Production', href: '/vendor/production', icon: Factory },
-    { name: 'Reorder', href: '/vendor/reorder', icon: RotateCw },
     { name: 'Orders', href: '/vendor/orders', icon: ShoppingCart },
     { name: 'Analytics', href: '/vendor/analytics', icon: BarChart3 },
     { name: 'Profile', href: '/vendor/profile', icon: User },

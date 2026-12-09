@@ -35,7 +35,6 @@ import VendorProducts from './pages/vendor/VendorProducts';
 import VendorInventory from './pages/vendor/VendorInventory';
 import VendorForecasting from './pages/vendor/VendorForecasting';
 import VendorProduction from './pages/vendor/VendorProduction';
-import VendorReorder from './pages/vendor/VendorReorder';
 import VendorOrders from './pages/vendor/VendorOrders';
 import VendorAnalytics from './pages/vendor/VendorAnalytics';
 import VendorProfile from './pages/vendor/VendorProfile';
@@ -86,7 +85,6 @@ const App = () => {
               <Route path="inventory" element={<VendorInventory />} />
               <Route path="forecasting" element={<VendorForecasting />} />
               <Route path="production" element={<VendorProduction />} />
-              <Route path="reorder" element={<VendorReorder />} />
               <Route path="orders" element={<VendorOrders />} />
               <Route path="analytics" element={<VendorAnalytics />} />
               <Route path="profile" element={<VendorProfile />} />

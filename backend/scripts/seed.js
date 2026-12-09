@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const moment = require('moment');
-const crypto = require('crypto');
 
 // Load env vars
 dotenv.config({ path: __dirname + '/../.env' });
@@ -132,86 +131,6 @@ const importData = async () => {
       await product.save();
     }
 
-    // Orders (30 orders)
-    for (let i = 0; i < 30 && vendors.length > 0; i++) {
-      const customer = customers[Math.floor(Math.random() * customers.length)];
-      const vendor = vendors[Math.floor(Math.random() * vendors.length)];
-      const vendorProducts = products.filter(p => p.vendor.toString() === vendor._id.toString());
-      
-      if (vendorProducts.length === 0) continue;
-
-      const numItems = Math.floor(Math.random() * 3) + 1;
-      const items = [];
-      let subtotal = 0;
-
-      for (let j = 0; j < numItems; j++) {
-        const product = vendorProducts[Math.floor(Math.random() * vendorProducts.length)];
-        const quantity = Math.floor(Math.random() * 3) + 1;
-        items.push({
-          product: product._id,
-          name: product.name,
-          price: product.price,
-          quantity,
-          image: product.images[0]
-        });
-        subtotal += product.price * quantity;
-      }
-
-      const tax = subtotal * 0.18;
-      const deliveryCharge = 50;
-      const totalAmount = subtotal + tax + deliveryCharge;
-      const status = ['pending', 'processing', 'shipped', 'delivered'][Math.floor(Math.random() * 4)];
-
-      const orderNumber = 'ORD-' + crypto.randomBytes(4).toString('hex').toUpperCase();
-
-      const order = await Order.create({
-        orderNumber,
-        customer: customer._id,
-        vendor: vendor._id,
-        items,
-        paymentMethod: 'online',
-        paymentStatus: status === 'delivered' ? 'paid' : 'pending',
-        status,
-        subtotal,
-        tax,
-        deliveryCharge,
-        totalAmount,
-        createdAt: moment().subtract(Math.floor(Math.random() * 30), 'days').toDate()
-      });
-
-      const invoiceNumber = 'INV-' + crypto.randomBytes(4).toString('hex').toUpperCase();
-      await Invoice.create({
-        invoiceNumber,
-        order: order._id,
-        customer: customer._id,
-        vendor: vendor._id,
-        items,
-        subtotal,
-        tax,
-        deliveryCharge,
-        totalAmount,
-        paymentStatus: order.paymentStatus,
-        createdAt: order.createdAt
-      });
-
-      for (const item of items) {
-        await Commission.create({
-          order: order._id,
-          product: item.product,
-          vendor: vendor._id,
-          productPrice: item.price,
-          commissionRate: 0.10,
-          commissionAmount: item.price * item.quantity * 0.10,
-          vendorEarnings: (item.price * item.quantity) * 0.90,
-          createdAt: order.createdAt
-        });
-      }
-
-      vendor.totalSales += items.reduce((acc, it) => acc + it.quantity, 0);
-      vendor.totalRevenue += subtotal;
-      await vendor.save();
-    }
-
     console.log(`Users: ${await User.countDocuments()}`);
     console.log(`Vendors: ${await Vendor.countDocuments()}`);
     console.log(`Categories: ${await Category.countDocuments()}`);
@@ -228,10 +147,7 @@ const importData = async () => {
 
 const seed = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await mongoose.connect(process.env.MONGO_URI);
     await importData();
   } catch (error) {
     console.error(error);

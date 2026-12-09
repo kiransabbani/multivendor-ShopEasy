@@ -268,7 +268,8 @@ exports.getVendorOrders = async (req, res, next) => {
 
 exports.updateOrderStatus = async (req, res, next) => {
   try {
-    const { status } = req.body;
+    const requestedStatus = req.body?.status;
+    const status = typeof requestedStatus === 'string' ? requestedStatus.trim().toLowerCase() : '';
     const allowedStatuses = ['confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid order status' });
