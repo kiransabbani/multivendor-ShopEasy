@@ -16,7 +16,7 @@ const RegisterPage = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const { register, googleLogin } = useAuth();
+  const { register, googleRegister } = useAuth();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -25,7 +25,7 @@ const RegisterPage = () => {
 
   const handleGoogleRegister = async (response) => {
     try {
-      await googleLogin(response.credential);
+      await googleRegister(response.credential);
       toast.success('Registration successful!');
       navigate('/');
     } catch (error) {

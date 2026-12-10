@@ -134,7 +134,7 @@ exports.login = async (req, res, next) => {
   }
 };
 
-exports.googleLogin = async (req, res, next) => {
+const handleGoogleAuth = async (req, res, next, isRegistration) => {
   try {
     const { credential } = req.body;
     if (!credential || !process.env.GOOGLE_CLIENT_ID) {
@@ -152,10 +152,30 @@ exports.googleLogin = async (req, res, next) => {
 
     const email = payload.email.trim().toLowerCase();
     let user = await User.findOne({ googleId: payload.sub });
-    let isNewCustomer = false;
 
-    if (!user) {
-      user = await User.findOne({ email });
+    if (isRegistration) {
+      const existingEmailUser = await User.findOne({ email });
+      if (user || existingEmailUser) {
+        return res.status(409).json({
+          success: false,
+          message: 'An account with this email already exists. Please sign in instead'
+        });
+      }
+
+      user = await User.create({
+        name: payload.name || email.split('@')[0],
+        email,
+        googleId: payload.sub,
+        role: 'customer'
+      });
+    } else if (!user) {
+      user = await User.findOne({ email }).select('+googleId');
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: 'No account found for this Google account. Please register first'
+        });
+      }
       if (user && user.role !== 'customer') {
         return res.status(403).json({ success: false, message: 'Google sign-in is available for customer accounts only' });
       }
@@ -166,15 +186,7 @@ exports.googleLogin = async (req, res, next) => {
         return res.status(409).json({ success: false, message: 'This email is linked to a different Google account' });
       }
 
-      if (!user) {
-        user = await User.create({
-          name: payload.name || email.split('@')[0],
-          email,
-          googleId: payload.sub,
-          role: 'customer'
-        });
-        isNewCustomer = true;
-      } else if (!user.googleId) {
+      if (!user.googleId) {
         user.googleId = payload.sub;
         await user.save();
       }
@@ -187,7 +199,7 @@ exports.googleLogin = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'This account is inactive' });
     }
 
-    if (isNewCustomer) {
+    if (isRegistration) {
       const admins = await User.find({ role: 'admin', isActive: true }).select('_id');
       if (admins.length > 0) {
         await Notification.insertMany(admins.map(admin => ({
@@ -217,6 +229,9 @@ exports.googleLogin = async (req, res, next) => {
     next(error);
   }
 };
+
+exports.googleLogin = (req, res, next) => handleGoogleAuth(req, res, next, false);
+exports.googleRegister = (req, res, next) => handleGoogleAuth(req, res, next, true);
 
 exports.getMe = async (req, res, next) => {
   try {

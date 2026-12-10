@@ -8,6 +8,9 @@ export default defineConfig({
     port: 3000,
     host: 'localhost',
     strictPort: true,
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:5000',
