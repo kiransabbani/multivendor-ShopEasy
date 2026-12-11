@@ -17,6 +17,8 @@ const CheckoutPage = () => {
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [paymentPreferenceReady, setPaymentPreferenceReady] = useState(false);
   const lastSavedPaymentMethod = useRef('cod');
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState(null);
   const [shippingAddress, setShippingAddress] = useState({
     street: '', city: '', state: '', pincode: '', name: '', phone: ''
   });
@@ -33,6 +35,40 @@ const CheckoutPage = () => {
       }
     };
     fetchCart();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    usersAPI.getProfile()
+      .then((res) => {
+        if (cancelled) return;
+
+        const profile = res.data?.data;
+        const addresses = Array.isArray(profile?.addresses) ? profile.addresses : [];
+        const defaultAddress = addresses.find(address => address.isDefault) || addresses[0];
+
+        setSavedAddresses(addresses);
+        setShippingAddress(current => ({
+          ...current,
+          name: profile?.name || current.name,
+          phone: profile?.phone || current.phone,
+          street: defaultAddress?.street || current.street,
+          city: defaultAddress?.city || current.city,
+          state: defaultAddress?.state || current.state,
+          pincode: defaultAddress?.pincode || current.pincode,
+        }));
+        setSelectedAddressId(defaultAddress?._id || null);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          toast.error(error.response?.data?.message || 'Could not load your saved addresses');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -155,6 +191,45 @@ const CheckoutPage = () => {
           {step === 1 && (
             <div className="card">
               <h2 className="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2"><MapPin className="w-5 h-5 text-blue-600" /> Shipping Address</h2>
+              {savedAddresses.length > 0 && (
+                <fieldset className="mb-6">
+                  <legend className="block text-sm font-medium text-gray-700 mb-2">Saved addresses</legend>
+                  <div className="space-y-3">
+                    {savedAddresses.map(address => (
+                      <label
+                        key={address._id}
+                        className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-colors ${
+                          selectedAddressId === address._id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="savedAddress"
+                          checked={selectedAddressId === address._id}
+                          onChange={() => {
+                            setSelectedAddressId(address._id);
+                            setShippingAddress(current => ({
+                              ...current,
+                              street: address.street || '',
+                              city: address.city || '',
+                              state: address.state || '',
+                              pincode: address.pincode || '',
+                            }));
+                          }}
+                          className="mt-1"
+                        />
+                        <span className="text-sm text-gray-700">
+                          <span className="block font-medium text-gray-900">{address.street}</span>
+                          <span className="block">
+                            {[address.city, address.state].filter(Boolean).join(', ')} {address.pincode}
+                          </span>
+                          {address.isDefault && <span className="mt-1 block text-xs font-medium text-blue-600">Default address</span>}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div><label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label><input className="input" value={shippingAddress.name} onChange={e => setShippingAddress(p => ({...p, name: e.target.value}))} placeholder="John Doe" /></div>
                 <div><label className="block text-sm font-medium text-gray-700 mb-1">Phone</label><input className="input" value={shippingAddress.phone} onChange={e => setShippingAddress(p => ({...p, phone: e.target.value}))} placeholder="9876543210" /></div>

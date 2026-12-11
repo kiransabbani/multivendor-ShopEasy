@@ -63,7 +63,7 @@ export const CartProvider = ({ children }) => {
       await cartAPI.updateItem({ product: productId, quantity });
       fetchCart();
     } catch (error) {
-      toast.error('Failed to update quantity');
+      toast.error(error.response?.data?.message || 'Failed to update quantity');
     }
   };
 

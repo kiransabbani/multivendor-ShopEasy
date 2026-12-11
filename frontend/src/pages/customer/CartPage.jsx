@@ -85,7 +85,7 @@ const CartPage = () => {
                     <div className="flex flex-col items-center gap-4">
                       <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden h-10 w-28">
                         <button 
-                          onClick={() => handleQuantityChange(item._id, item.quantity, -1)}
+                          onClick={() => handleQuantityChange(item.product?._id, item.quantity, -1)}
                           className="w-8 h-full flex items-center justify-center bg-gray-50 hover:bg-gray-100 text-gray-600 border-r border-gray-300"
                         >
                           -
@@ -94,15 +94,16 @@ const CartPage = () => {
                           {item.quantity}
                         </div>
                         <button 
-                          onClick={() => handleQuantityChange(item._id, item.quantity, 1)}
-                          className="w-8 h-full flex items-center justify-center bg-gray-50 hover:bg-gray-100 text-gray-600 border-l border-gray-300"
+                          onClick={() => handleQuantityChange(item.product?._id, item.quantity, 1)}
+                          disabled={item.product?.stock !== undefined && item.quantity >= item.product.stock}
+                          className="w-8 h-full flex items-center justify-center bg-gray-50 hover:bg-gray-100 text-gray-600 border-l border-gray-300 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           +
                         </button>
                       </div>
                       
                       <button 
-                        onClick={() => removeFromCart(item._id)}
+                        onClick={() => removeFromCart(item.product?._id)}
                         className="text-red-500 hover:text-red-700 p-2 rounded-full hover:bg-red-50 transition-colors"
                         title="Remove item"
                       >
