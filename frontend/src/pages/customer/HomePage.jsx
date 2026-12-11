@@ -172,7 +172,7 @@ const HomePage = () => {
             {[
               { icon: '🚚', title: 'Free Express Shipping', desc: 'Complimentary shipping on qualifying orders over ₹999' },
               { icon: '🔄', title: '7-Day Return Guarantee', desc: 'No questions asked hassle-free doorstep pickup' },
-              { icon: '🔒', title: '100% Secure Checkout', desc: '256-bit encryption with UPI, cards and Netbanking' },
+              { icon: '🔎', title: 'Easy Product Discovery', desc: 'Find products by category, price, rating and availability' },
               { icon: '🎧', title: '24/7 Dedicated Support', desc: 'Priority customer care and dispute escalation' }
             ].map((feature, i) => (
               <div key={i} className="bg-white p-6 rounded-2xl text-center border border-gray-100 shadow-sm hover:border-gray-200 transition-all">
