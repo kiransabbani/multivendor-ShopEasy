@@ -163,9 +163,9 @@ const LoginPage = () => {
                 <input id="remember-me" type="checkbox" className="h-3.5 w-3.5 rounded text-blue-600 border-gray-300" />
                 <span className="text-xs text-gray-600">Remember me</span>
               </label>
-              <a href="#" className="text-xs font-semibold text-blue-600 hover:text-blue-700">
+              <Link to="/forgot-password" className="text-xs font-semibold text-blue-600 hover:text-blue-700">
                 Forgot password?
-              </a>
+              </Link>
             </div>
 
             {/* Submit */}

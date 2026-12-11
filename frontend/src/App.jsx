@@ -24,6 +24,7 @@ import NotFoundPage from './pages/customer/NotFoundPage';
 
 // Auth Pages
 import LoginPage from './pages/auth/LoginPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import VendorRegisterPage from './pages/auth/VendorRegisterPage';
 import VendorPendingPage from './pages/auth/VendorPendingPage';
@@ -63,6 +64,7 @@ const App = () => {
             <Route path="/contact" element={<><Navbar /><ContactPage /><Footer /></>} />
             <Route path="/faq" element={<><Navbar /><FAQPage /><Footer /></>} />
             <Route path="/login" element={<><Navbar /><LoginPage /><Footer /></>} />
+            <Route path="/forgot-password" element={<><Navbar /><ForgotPasswordPage /><Footer /></>} />
             <Route path="/register" element={<><Navbar /><RegisterPage /><Footer /></>} />
             <Route path="/vendor/register" element={<><Navbar /><VendorRegisterPage /><Footer /></>} />
             <Route path="/vendor/pending" element={<VendorPendingPage />} />

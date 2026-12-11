@@ -362,7 +362,16 @@ JWT_EXPIRE=7d
 ML_SERVICE_URL=http://localhost:5001
 COMMISSION_RATE=0.10
 NODE_ENV=development
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your_smtp_username
+SMTP_PASS=your_smtp_password
+SMTP_FROM=ShopEasy <no-reply@example.com>
 ```
+
+Password reset requires valid SMTP settings. Configure these values in
+`backend/.env`; use port `465` with `SMTP_SECURE=true` when required by your provider.
 
 ### Google OAuth setup
 

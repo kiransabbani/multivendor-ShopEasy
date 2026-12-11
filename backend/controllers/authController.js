@@ -2,9 +2,26 @@ const User = require('../models/User');
 const Vendor = require('../models/Vendor');
 const Notification = require('../models/Notification');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
+const { isEmailConfigured, sendPasswordResetOtp } = require('../services/emailService');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const PASSWORD_RESET_OTP_TTL_MS = 10 * 60 * 1000;
+const PASSWORD_RESET_OTP_RESEND_MS = 60 * 1000;
+const PASSWORD_RESET_MAX_ATTEMPTS = 5;
+const PASSWORD_RESET_GENERIC_MESSAGE = 'If an account exists for that email, a password reset code will be sent.';
+
+const hashPasswordResetOtp = (email, otp) => crypto
+  .createHmac('sha256', process.env.JWT_SECRET)
+  .update(`${email}:${otp}`)
+  .digest('hex');
+
+const clearPasswordResetOtp = (user) => {
+  user.passwordResetOtpHash = undefined;
+  user.passwordResetOtpExpiresAt = undefined;
+  user.passwordResetOtpAttempts = 0;
+};
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE });
@@ -232,6 +249,110 @@ const handleGoogleAuth = async (req, res, next, isRegistration) => {
 
 exports.googleLogin = (req, res, next) => handleGoogleAuth(req, res, next, false);
 exports.googleRegister = (req, res, next) => handleGoogleAuth(req, res, next, true);
+
+exports.requestPasswordReset = async (req, res, next) => {
+  try {
+    const email = req.body.email?.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address' });
+    }
+
+    if (!isEmailConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Password reset email is not configured. Please contact support.'
+      });
+    }
+
+    const user = await User.findOne({ email }).select(
+      '+passwordResetOtpHash +passwordResetOtpExpiresAt +passwordResetOtpAttempts +passwordResetOtpLastSentAt'
+    );
+    if (user?.isActive) {
+      const now = Date.now();
+      const lastSentAt = user.passwordResetOtpLastSentAt?.getTime() || 0;
+      if (now - lastSentAt >= PASSWORD_RESET_OTP_RESEND_MS) {
+        const otp = crypto.randomInt(0, 1000000).toString().padStart(6, '0');
+        user.passwordResetOtpHash = hashPasswordResetOtp(email, otp);
+        user.passwordResetOtpExpiresAt = new Date(now + PASSWORD_RESET_OTP_TTL_MS);
+        user.passwordResetOtpAttempts = 0;
+        user.passwordResetOtpLastSentAt = new Date(now);
+        await user.save();
+
+        try {
+          await sendPasswordResetOtp(email, otp);
+        } catch (error) {
+          clearPasswordResetOtp(user);
+          await user.save();
+          console.error('Password reset email delivery failed:', error.message);
+        }
+      }
+    }
+
+    return res.status(202).json({ success: true, message: PASSWORD_RESET_GENERIC_MESSAGE });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const email = req.body.email?.trim().toLowerCase();
+    const otp = req.body.otp?.trim();
+    const newPassword = req.body.newPassword;
+
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Email, code, and new password are required' });
+    }
+    if (!/^\d{6}$/.test(otp)) {
+      return res.status(400).json({ success: false, message: 'Enter the 6-digit code from your email' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    }
+
+    const user = await User.findOne({ email }).select(
+      '+passwordResetOtpHash +passwordResetOtpExpiresAt +passwordResetOtpAttempts'
+    );
+    const isExpired = !user?.passwordResetOtpExpiresAt
+      || user.passwordResetOtpExpiresAt.getTime() <= Date.now();
+    if (!user?.isActive || !user.passwordResetOtpHash || isExpired) {
+      if (user?.passwordResetOtpHash && isExpired) {
+        clearPasswordResetOtp(user);
+        await user.save();
+      }
+      return res.status(400).json({ success: false, message: 'Invalid or expired reset code' });
+    }
+
+    if ((user.passwordResetOtpAttempts || 0) >= PASSWORD_RESET_MAX_ATTEMPTS) {
+      clearPasswordResetOtp(user);
+      await user.save();
+      return res.status(400).json({ success: false, message: 'Invalid or expired reset code' });
+    }
+
+    const storedHash = Buffer.from(user.passwordResetOtpHash, 'hex');
+    const submittedHash = Buffer.from(hashPasswordResetOtp(email, otp), 'hex');
+    const validOtp = storedHash.length === submittedHash.length
+      && crypto.timingSafeEqual(storedHash, submittedHash);
+
+    if (!validOtp) {
+      user.passwordResetOtpAttempts = (user.passwordResetOtpAttempts || 0) + 1;
+      if (user.passwordResetOtpAttempts >= PASSWORD_RESET_MAX_ATTEMPTS) {
+        clearPasswordResetOtp(user);
+      }
+      await user.save();
+      return res.status(400).json({ success: false, message: 'Invalid or expired reset code' });
+    }
+
+    user.password = newPassword;
+    clearPasswordResetOtp(user);
+    user.passwordResetOtpLastSentAt = undefined;
+    await user.save();
+
+    return res.status(200).json({ success: true, message: 'Password reset successfully. Please sign in.' });
+  } catch (error) {
+    next(error);
+  }
+};
 
 exports.getMe = async (req, res, next) => {
   try {

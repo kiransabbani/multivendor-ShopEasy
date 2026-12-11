@@ -26,6 +26,8 @@ export const authAPI = {
   googleLogin: (credential) => api.post('/auth/google', { credential }),
   googleRegister: (credential) => api.post('/auth/google/register', { credential }),
   register: (data) => api.post('/auth/register', data),
+  requestPasswordReset: (data) => api.post('/auth/forgot-password', data),
+  resetPassword: (data) => api.post('/auth/reset-password', data),
   me: () => api.get('/auth/me'),
 };
 

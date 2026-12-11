@@ -56,6 +56,10 @@ const UserSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
   phone: String,
   addresses: [AddressSchema],
+  passwordResetOtpHash: { type: String, select: false },
+  passwordResetOtpExpiresAt: { type: Date, select: false },
+  passwordResetOtpAttempts: { type: Number, default: 0, select: false },
+  passwordResetOtpLastSentAt: { type: Date, select: false },
   preferences: { type: PreferencesSchema, default: () => ({}) },
   createdAt: { type: Date, default: Date.now }
 });
