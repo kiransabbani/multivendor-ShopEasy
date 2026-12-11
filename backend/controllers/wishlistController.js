@@ -15,12 +15,16 @@ exports.getWishlist = async (req, res, next) => {
 exports.addToWishlist = async (req, res, next) => {
   try {
     const { productId } = req.body;
+    if (!productId) {
+      return res.status(400).json({ success: false, message: 'Product id is required' });
+    }
+
     let wishlist = await Wishlist.findOne({ user: req.user.id });
 
     if (!wishlist) {
       wishlist = await Wishlist.create({ user: req.user.id, products: [productId] });
     } else {
-      if (!wishlist.products.includes(productId)) {
+      if (!wishlist.products.some(id => id.toString() === productId)) {
         wishlist.products.push(productId);
         await wishlist.save();
       }

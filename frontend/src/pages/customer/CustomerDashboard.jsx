@@ -30,7 +30,7 @@ const CustomerDashboard = () => {
         }
 
         if (wishlistRes.status === 'fulfilled') {
-          const data = wishlistRes.value.data?.data?.items || wishlistRes.value.data?.items || [];
+          const data = wishlistRes.value.data?.data?.products || [];
           setWishlistItems(Array.isArray(data) ? data.slice(0, 3) : []);
         } else {
           setWishlistItems([]);

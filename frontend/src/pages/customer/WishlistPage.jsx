@@ -15,9 +15,9 @@ const WishlistPage = () => {
   const fetchWishlist = async () => {
     try {
       const res = await wishlistAPI.get();
-      setWishlistItems(res.data.items || []);
+      setWishlistItems(res.data?.data?.products || []);
     } catch (error) {
-      setWishlistItems([]);
+      toast.error(error.response?.data?.message || 'Failed to load wishlist');
     } finally {
       setLoading(false);
     }
@@ -30,18 +30,16 @@ const WishlistPage = () => {
   const handleRemove = async (id) => {
     try {
       await wishlistAPI.removeItem(id);
-      setWishlistItems(prev => prev.filter(item => item.product._id !== id));
+      setWishlistItems(prev => prev.filter(product => product._id !== id));
       toast.success('Removed from wishlist');
     } catch (error) {
-      // Fallback behavior for mock
-      setWishlistItems(prev => prev.filter(item => item.product._id !== id));
-      toast.success('Removed from wishlist');
+      toast.error(error.response?.data?.message || 'Failed to remove item from wishlist');
     }
   };
 
-  const handleMoveToCart = (item) => {
-    addToCart(item.product._id, 1);
-    handleRemove(item.product._id);
+  const handleMoveToCart = (product) => {
+    addToCart(product._id, 1, product.price);
+    handleRemove(product._id);
   };
 
   if (loading) return <LoadingSpinner />;
@@ -63,17 +61,17 @@ const WishlistPage = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {wishlistItems.map(item => (
-              <div key={item._id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden group">
+            {wishlistItems.map(product => (
+              <div key={product._id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden group">
                 <div className="relative h-48 bg-gray-100">
                   <img 
-                    src={getProductImageUrl(item.product)} 
-                    alt={item.product?.name} 
+                    src={getProductImageUrl(product)} 
+                    alt={product.name} 
                     onError={(e) => handleImageError(e)}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
                   />
                   <button 
-                    onClick={() => handleRemove(item.product._id)}
+                    onClick={() => handleRemove(product._id)}
                     className="absolute top-2 right-2 p-2 bg-white rounded-full text-red-500 hover:bg-red-50 transition-colors shadow-sm"
                     title="Remove"
                   >
@@ -82,25 +80,25 @@ const WishlistPage = () => {
                 </div>
                 <div className="p-4 flex flex-col h-full">
                   <div className="mb-4">
-                    <Link to={`/product/${item.product._id}`} className="font-bold text-gray-900 hover:text-blue-600 block truncate">
-                      {item.product?.name}
+                    <Link to={`/product/${product._id}`} className="font-bold text-gray-900 hover:text-blue-600 block truncate">
+                      {product.name}
                     </Link>
-                    <p className="text-xs text-gray-500 mt-1">Sold by: {item.product?.vendor?.storeName}</p>
+                    <p className="text-xs text-gray-500 mt-1">Sold by: {product.vendor?.storeName}</p>
                   </div>
                   <div className="mt-auto">
                     <div className="flex justify-between items-end mb-4">
-                      <span className="text-xl font-bold text-gray-900">{formatCurrency(item.product?.price)}</span>
-                      {item.product?.stock > 0 ? (
+                      <span className="text-xl font-bold text-gray-900">{formatCurrency(product.price)}</span>
+                      {product.stock > 0 ? (
                         <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">In Stock</span>
                       ) : (
                         <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">Out of Stock</span>
                       )}
                     </div>
                     <button 
-                      onClick={() => handleMoveToCart(item)}
-                      disabled={item.product?.stock === 0}
+                      onClick={() => handleMoveToCart(product)}
+                      disabled={product.stock === 0}
                       className={`w-full py-2 rounded-lg font-bold flex justify-center items-center transition-colors ${
-                        item.product?.stock === 0 
+                        product.stock === 0 
                           ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
                           : 'bg-blue-600 text-white hover:bg-blue-700'
                       }`}

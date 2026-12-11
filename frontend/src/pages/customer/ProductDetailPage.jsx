@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { productsAPI, reviewsAPI } from '../../services/api';
+import { productsAPI, reviewsAPI, wishlistAPI } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -27,6 +27,8 @@ const ProductDetailPage = () => {
   
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [inWishlist, setInWishlist] = useState(false);
+  const [updatingWishlist, setUpdatingWishlist] = useState(false);
 
   useEffect(() => {
     const fetchProductDetails = async () => {
@@ -71,6 +73,29 @@ const ProductDetailPage = () => {
   const handleBuyNow = () => {
     addToCart(product._id, quantity);
     navigate('/checkout');
+  };
+
+  const handleToggleWishlist = async () => {
+    if (!isAuthenticated || user?.role !== 'customer') {
+      toast.error('Please login as a customer to manage your wishlist');
+      return;
+    }
+
+    setUpdatingWishlist(true);
+    try {
+      if (inWishlist) {
+        await wishlistAPI.removeItem(product._id);
+        toast.success('Removed from wishlist');
+      } else {
+        await wishlistAPI.addItem({ productId: product._id });
+        toast.success('Added to wishlist');
+      }
+      setInWishlist(!inWishlist);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update wishlist');
+    } finally {
+      setUpdatingWishlist(false);
+    }
   };
 
   const submitReview = async (e) => {
@@ -227,8 +252,13 @@ const ProductDetailPage = () => {
                   >
                     Buy It Now
                   </button>
-                  <button className="p-3 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 hover:text-red-500 transition-colors">
-                    <Heart className="w-6 h-6" />
+                  <button
+                    onClick={handleToggleWishlist}
+                    disabled={updatingWishlist}
+                    aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                    className="p-3 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 hover:text-red-500 transition-colors disabled:opacity-50"
+                  >
+                    <Heart className={`w-6 h-6 ${inWishlist ? 'fill-red-500 text-red-500' : ''}`} />
                   </button>
                 </div>
               </div>
@@ -279,26 +309,11 @@ const ProductDetailPage = () => {
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 mb-8 p-6 md:p-10">
           <h2 className="text-2xl font-bold text-gray-900 mb-6">Customer Reviews</h2>
           
-          <div className="flex flex-col md:flex-row gap-8 mb-10">
-            <div className="md:w-1/3 flex flex-col items-center justify-center p-6 bg-gray-50 rounded-xl">
+          <div className="mb-10 flex justify-center">
+            <div className="w-full max-w-sm flex flex-col items-center justify-center p-6 bg-gray-50 rounded-xl">
               <span className="text-5xl font-bold text-gray-900 mb-2">{product.rating}</span>
               <StarRating rating={product.rating} />
               <span className="text-gray-500 mt-2">Based on {product.numReviews} reviews</span>
-            </div>
-            
-            <div className="md:w-2/3 flex flex-col justify-center space-y-2">
-              {[5, 4, 3, 2, 1].map(star => (
-                <div key={star} className="flex items-center">
-                  <span className="w-12 text-sm text-gray-600">{star} stars</span>
-                  <div className="flex-1 h-2 mx-4 bg-gray-200 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-yellow-400" 
-                      style={{ width: `${star === 5 ? 70 : star === 4 ? 20 : star === 3 ? 5 : star === 2 ? 3 : 2}%` }}
-                    ></div>
-                  </div>
-                  <span className="w-10 text-sm text-gray-500 text-right">{star === 5 ? 70 : star === 4 ? 20 : star === 3 ? 5 : star === 2 ? 3 : 2}%</span>
-                </div>
-              ))}
             </div>
           </div>
 
