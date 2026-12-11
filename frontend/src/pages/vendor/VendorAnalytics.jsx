@@ -3,28 +3,20 @@ import {
   BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
-import { ShoppingCart, TrendingUp, Award, RefreshCw } from 'lucide-react';
+import { ShoppingCart, TrendingUp, DollarSign, Package, RefreshCw } from 'lucide-react';
 import { analyticsAPI, usersAPI } from '../../services/api';
 import { CardSkeleton } from '../../components/common/SkeletonLoader';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
+import { formatCurrency } from '../../utils/helpers';
 
 const COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b', '#06b6d4'];
 
-const EMPTY_ANALYTICS = {
-  salesSummary: { today: 0, thisWeek: 0, thisMonth: 0, total: 0 },
-  ordersCount: { today: 0, thisWeek: 0, thisMonth: 0, total: 0 },
-  forecastAccuracy: 0,
-  performanceScore: 0,
-  monthlySales: [],
-  categoryWiseSales: [],
-  bestSellingProducts: []
-};
-
 const VendorAnalytics = () => {
   const { loading: authLoading, isAuthenticated } = useAuth();
-  const [data, setData] = useState(EMPTY_ANALYTICS);
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState('');
   const [timeRange, setTimeRange] = useState('30d');
   const [preferencesReady, setPreferencesReady] = useState(false);
   const lastSavedRange = React.useRef('30d');
@@ -79,28 +71,24 @@ const VendorAnalytics = () => {
 
   const fetchAnalytics = useCallback(async () => {
     setLoading(true);
+    setAnalyticsError('');
     try {
       const res = await analyticsAPI.getVendorAnalytics({ range: timeRange });
-      const result = res.data?.data || res.data || {};
-      const categoryData = result.categoryWiseSales;
-      const categoryWiseSales = Array.isArray(categoryData)
-        ? categoryData
-        : Object.entries(categoryData || {}).map(([name, value]) => ({ name, value }));
+      const result = res.data?.data;
+      if (!result) throw new Error('Analytics data is unavailable');
 
       setData({
-        salesSummary: result.salesSummary || EMPTY_ANALYTICS.salesSummary,
-        ordersCount: result.ordersCount || EMPTY_ANALYTICS.ordersCount,
-        forecastAccuracy: result.forecastAccuracy ?? 0,
-        performanceScore: result.performanceScore ?? 0,
-        monthlySales: (result.monthlySales || []).map(item => ({
-          month: item.month,
-          sales: item.sales || 0
-        })),
-        categoryWiseSales,
-        bestSellingProducts: result.bestSellingProducts || []
+        salesSummary: result.salesSummary,
+        revenueSummary: result.revenueSummary,
+        ordersCount: result.ordersCount,
+        avgOrderValue: result.avgOrderValue,
+        salesTrend: Array.isArray(result.salesTrend) ? result.salesTrend : [],
+        categoryWiseSales: Array.isArray(result.categoryWiseSales) ? result.categoryWiseSales : [],
+        bestSellingProducts: Array.isArray(result.bestSellingProducts) ? result.bestSellingProducts : []
       });
-    } catch {
-      setData(EMPTY_ANALYTICS);
+    } catch (error) {
+      setData(null);
+      setAnalyticsError(error.response?.data?.message || error.message || 'Failed to load current analytics');
     } finally {
       setLoading(false);
     }
@@ -113,7 +101,13 @@ const VendorAnalytics = () => {
 
   if (loading) return <CardSkeleton />;
 
-  const periodOrders = timeRange === '7d' ? data.ordersCount.thisWeek : data.ordersCount.thisMonth;
+  const rangeLabel = timeRange === '7d' ? 'Last 7 Days' : timeRange === '30d' ? 'Last 30 Days' : 'This Year';
+  const metrics = [
+    { label: `${rangeLabel} Orders`, value: data?.ordersCount?.total ?? '—', Icon: ShoppingCart, color: 'text-indigo-600' },
+    { label: 'Units Sold', value: data?.salesSummary?.total ?? '—', Icon: Package, color: 'text-blue-600' },
+    { label: 'Product Revenue', value: data ? formatCurrency(data.revenueSummary.total) : '—', Icon: DollarSign, color: 'text-emerald-600' },
+    { label: 'Average Order Value', value: data ? formatCurrency(data.avgOrderValue) : '—', Icon: TrendingUp, color: 'text-purple-600' }
+  ];
 
   return (
     <div className="space-y-6">
@@ -142,43 +136,49 @@ const VendorAnalytics = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase">Orders</span>
-            <ShoppingCart className="w-5 h-5 text-indigo-600" />
-          </div>
-          <p className="text-2xl font-bold text-gray-900 mt-2">{periodOrders}</p>
+      {analyticsError && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {analyticsError}
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase">Forecast Accuracy</span>
-            <TrendingUp className="w-5 h-5 text-blue-600" />
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+        {metrics.map(({ label, value, Icon, color }) => (
+          <div key={label} className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-gray-500 uppercase">{label}</span>
+              <Icon className={`w-5 h-5 ${color}`} />
+            </div>
+            <p className="text-2xl font-bold text-gray-900 mt-2">{value}</p>
           </div>
-          <p className="text-2xl font-bold text-gray-900 mt-2">{data.forecastAccuracy.toFixed(1)}%</p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase">Store Health Score</span>
-            <Award className="w-5 h-5 text-emerald-600" />
-          </div>
-          <p className="text-2xl font-bold text-gray-900 mt-2">{data.performanceScore} / 100</p>
-        </div>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
-          <h2 className="text-base font-bold text-gray-900">Units Sold by Month</h2>
+          <h2 className="text-base font-bold text-gray-900">
+            Units Sold by {timeRange === '1y' ? 'Month' : 'Day'}
+          </h2>
           <div className="h-72 mt-6">
-            {data.monthlySales.length === 0 ? (
-              <p className="h-full flex items-center justify-center text-sm text-gray-400">No sales data available.</p>
+            {!data || data.salesTrend.length === 0 ? (
+              <p className="h-full flex items-center justify-center text-sm text-gray-400">
+                {data ? 'No orders in this period.' : 'Sales data is unavailable.'}
+              </p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.monthlySales}>
+                <BarChart data={data.salesTrend} margin={{ bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 12 }}
+                    stroke="#94a3b8"
+                    interval={timeRange === '7d' ? 0 : 'preserveStartEnd'}
+                    angle={timeRange === '30d' ? -35 : 0}
+                    textAnchor={timeRange === '30d' ? 'end' : 'middle'}
+                    height={timeRange === '30d' ? 55 : 30}
+                  />
                   <YAxis tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                  <Tooltip />
+                  <Tooltip labelFormatter={label => label} />
                   <Bar dataKey="sales" fill="#3b82f6" name="Units Sold" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -188,10 +188,12 @@ const VendorAnalytics = () => {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
           <h2 className="text-base font-bold text-gray-900 mb-1">Sales by Category</h2>
-          <p className="text-xs text-gray-500 mb-4">Unit distribution across store categories</p>
+          <p className="text-xs text-gray-500 mb-4">Units sold during {rangeLabel.toLowerCase()}</p>
           <div className="h-52">
-            {data.categoryWiseSales.length === 0 ? (
-              <p className="h-full flex items-center justify-center text-sm text-gray-400">No category data available.</p>
+            {!data || data.categoryWiseSales.length === 0 ? (
+              <p className="h-full flex items-center justify-center text-sm text-gray-400">
+                {data ? 'No category sales in this period.' : 'Category data is unavailable.'}
+              </p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -220,17 +222,21 @@ const VendorAnalytics = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-sm">
-              {data.bestSellingProducts.map((product, index) => (
+              {data?.bestSellingProducts.map((product, index) => (
                 <tr key={product._id || product.name || index} className="hover:bg-gray-50/50">
                   <td className="px-4 py-3 font-semibold text-gray-900">#{index + 1} {product.name}</td>
                   <td className="px-4 py-3 text-gray-600 font-medium">{product.sold ?? 0} units</td>
-                  <td className="px-4 py-3 text-amber-700">★ {product.rating ?? '—'}</td>
+                  <td className="px-4 py-3 text-amber-700">
+                    {product.rating ? `★ ${Number(product.rating).toFixed(1)}` : 'Not rated'}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {data.bestSellingProducts.length === 0 && (
-            <p className="py-8 text-center text-sm text-gray-400">No product movement data available.</p>
+          {(!data || data.bestSellingProducts.length === 0) && (
+            <p className="py-8 text-center text-sm text-gray-400">
+              {data ? 'No products sold in this period.' : 'Product sales data is unavailable.'}
+            </p>
           )}
         </div>
       </div>

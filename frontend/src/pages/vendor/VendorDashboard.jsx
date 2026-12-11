@@ -1,60 +1,55 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { vendorAPI } from '../../services/api';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import { Package, TrendingUp, AlertTriangle, AlertCircle, ShoppingCart } from 'lucide-react';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { Package, TrendingUp, AlertTriangle, ShoppingCart, DollarSign } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { getStockStatusColor, getStockStatusLabel } from '../../utils/helpers';
+import { formatCurrency, getStockStatusColor, getStockStatusLabel } from '../../utils/helpers';
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
-const EMPTY_DASHBOARD = {
-  stats: {
-    orders: 0,
-    products: 0,
-    customers: 0
-  },
-  orderStatusData: [],
-  alerts: [],
-  topProducts: [],
-  recentOrders: []
-};
-
 const VendorDashboard = () => {
-  const [dashboardData, setDashboardData] = useState(EMPTY_DASHBOARD);
+  const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
         const res = await vendorAPI.getDashboard();
-        const raw = res.data?.data || res.data;
-        if (raw) {
-          setDashboardData({
-            stats: {
-              orders: raw.totalOrders ?? raw.stats?.orders ?? 0,
-              products: raw.totalProducts ?? raw.stats?.products ?? 0,
-              customers: raw.stats?.customers ?? 0
-            },
-            orderStatusData: raw.orderStatusData || [],
-            alerts: raw.alerts || [],
-            topProducts: (raw.bestSellers || []).map(p => ({
-              _id: p._id,
-              name: p.name,
-              sales: p.sold ?? 0,
-              stock: p.stock,
-              status: p.stock <= (p.minStockLevel || 10) ? 'LOW_STOCK' : 'IN_STOCK'
-            })),
-            recentOrders: (raw.recentOrders || []).map(o => ({
-              _id: o._id,
-              customer: typeof o.customer === 'object' ? (o.customer?.name || 'Customer') : (o.customer || 'Customer'),
-              status: (o.status || 'pending').toUpperCase(),
-              date: o.createdAt || o.date || new Date().toISOString()
-            }))
-          });
-        }
+        const raw = res.data?.data;
+        if (!raw) throw new Error('Dashboard analytics are unavailable');
+
+        setDashboardData({
+          totalSales: raw.totalSales,
+          totalRevenue: raw.totalRevenue,
+          totalOrders: raw.totalOrders,
+          totalProducts: raw.totalProducts,
+          lowStockCount: raw.lowStockCount,
+          revenueData: Array.isArray(raw.revenueData) ? raw.revenueData : [],
+          orderStatusData: Array.isArray(raw.orderStatusData) ? raw.orderStatusData : [],
+          topProducts: (raw.bestSellers || []).map(product => ({
+            _id: product._id,
+            name: product.name,
+            sales: product.sold,
+            status: product.stock === 0
+              ? 'OUT_OF_STOCK'
+              : product.stock <= product.minStockLevel
+                ? 'LOW_STOCK'
+                : 'IN_STOCK'
+          })),
+          recentOrders: (raw.recentOrders || []).map(order => ({
+            _id: order._id,
+            orderNumber: order.orderNumber,
+            customer: order.customer?.name || 'Customer',
+            status: (order.status || 'pending').toUpperCase()
+          }))
+        });
+        setLastUpdated(new Date());
+        setDashboardError('');
       } catch (error) {
-        setDashboardData(EMPTY_DASHBOARD);
+        setDashboardError(error.response?.data?.message || error.message || 'Failed to load dashboard analytics');
       } finally {
         setLoading(false);
       }
@@ -66,6 +61,14 @@ const VendorDashboard = () => {
 
   if (loading) return <LoadingSpinner />;
 
+  const metrics = [
+    { label: 'Total Orders', value: dashboardData?.totalOrders ?? '—', Icon: ShoppingCart, color: 'bg-green-100 text-green-600' },
+    { label: 'Product Revenue', value: dashboardData ? formatCurrency(dashboardData.totalRevenue) : '—', Icon: DollarSign, color: 'bg-blue-100 text-blue-600' },
+    { label: 'Units Sold', value: dashboardData?.totalSales ?? '—', Icon: TrendingUp, color: 'bg-indigo-100 text-indigo-600' },
+    { label: 'Total Products', value: dashboardData?.totalProducts ?? '—', Icon: Package, color: 'bg-purple-100 text-purple-600' },
+    { label: 'Low Stock Items', value: dashboardData?.lowStockCount ?? '—', Icon: AlertTriangle, color: 'bg-amber-100 text-amber-600' }
+  ];
+
   return (
     <div className="space-y-7">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3">
@@ -74,87 +77,92 @@ const VendorDashboard = () => {
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-gray-900">Dashboard Overview</h1>
           <p className="text-sm text-gray-500 mt-1">Monitor your store performance and take action quickly.</p>
         </div>
-        <div className="text-xs text-gray-500 bg-white border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">Updated {new Date().toLocaleTimeString()}</div>
-      </div>
-
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 flex items-center hover:shadow-md transition-shadow">
-          <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center text-green-600 mr-4">
-            <ShoppingCart className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Total Orders</p>
-            <p className="text-2xl font-bold text-gray-900">{dashboardData.stats.orders}</p>
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 flex items-center hover:shadow-md transition-shadow">
-          <div className="w-12 h-12 rounded-lg bg-purple-100 flex items-center justify-center text-purple-600 mr-4">
-            <Package className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-500">Total Products</p>
-            <p className="text-2xl font-bold text-gray-900">{dashboardData.stats.products}</p>
-          </div>
+        <div className="text-xs text-gray-500 bg-white border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
+          {lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : 'Analytics not yet available'}
         </div>
       </div>
 
-      {/* Alerts */}
-      {dashboardData.alerts?.length > 0 && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">Action Required</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {dashboardData.alerts.map((alert) => (
-              <div key={alert.id} className={`p-4 rounded-xl border ${
-                alert.type === 'critical' ? 'bg-red-50 border-red-200 text-red-800' :
-                alert.type === 'warning' ? 'bg-yellow-50 border-yellow-200 text-yellow-800' :
-                'bg-blue-50 border-blue-200 text-blue-800'
-              } flex items-start`}>
-                {alert.type === 'critical' ? (
-                  <AlertCircle className="w-5 h-5 mr-3 flex-shrink-0 mt-0.5 text-red-600" />
-                ) : alert.type === 'warning' ? (
-                  <AlertTriangle className="w-5 h-5 mr-3 flex-shrink-0 mt-0.5 text-yellow-600" />
-                ) : (
-                  <TrendingUp className="w-5 h-5 mr-3 flex-shrink-0 mt-0.5 text-blue-600" />
-                )}
-                <span className="text-sm font-medium">{alert.message}</span>
-              </div>
-            ))}
-          </div>
+      {dashboardError && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {dashboardError}{dashboardData ? ' Showing the last successfully loaded analytics.' : ''}
         </div>
       )}
 
-      {/* Order Status */}
-      <div className="grid grid-cols-1 gap-6">
+      {/* KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 sm:gap-5">
+        {metrics.map(({ label, value, Icon, color }) => (
+          <div key={label} className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-5 flex items-center hover:shadow-md transition-shadow">
+            <div className={`w-12 h-12 rounded-lg flex items-center justify-center mr-4 ${color}`}>
+              <Icon className="w-6 h-6" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-gray-500">{label}</p>
+              <p className="text-2xl font-bold text-gray-900">{value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Current revenue and order status */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
+          <h2 className="text-lg font-bold text-gray-900 mb-6">Revenue (Last 30 Days)</h2>
+          <div className="h-72">
+            {dashboardData?.revenueData.length ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={dashboardData.revenueData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" tickFormatter={date => date.slice(5)} />
+                  <YAxis tickFormatter={formatCurrency} width={90} />
+                  <Tooltip formatter={value => formatCurrency(value)} />
+                  <Line type="monotone" dataKey="value" name="Revenue" stroke="#3b82f6" strokeWidth={3} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-sm text-gray-500">
+                {dashboardData ? 'No revenue recorded in the last 30 days.' : 'Revenue data is unavailable.'}
+              </div>
+            )}
+          </div>
+        </div>
+
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-6">
           <h2 className="text-lg font-bold text-gray-900 mb-6">Order Status</h2>
           <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={dashboardData.orderStatusData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
+            {dashboardData?.orderStatusData.length ? (
+              <>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={dashboardData.orderStatusData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {dashboardData.orderStatusData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="flex justify-center flex-wrap mt-4 gap-3">
                   {dashboardData.orderStatusData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <div key={entry.name} className="flex items-center text-xs">
+                      <span className="w-3 h-3 rounded-full mr-1" style={{ backgroundColor: COLORS[index % COLORS.length] }}></span>
+                      {entry.name}
+                    </div>
                   ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="flex justify-center flex-wrap mt-4 gap-3">
-              {dashboardData.orderStatusData.map((entry, index) => (
-                <div key={entry.name} className="flex items-center text-xs">
-                  <span className="w-3 h-3 rounded-full mr-1" style={{ backgroundColor: COLORS[index % COLORS.length] }}></span>
-                  {entry.name}
                 </div>
-              ))}
-            </div>
+              </>
+            ) : (
+              <div className="h-full flex items-center justify-center text-sm text-gray-500">
+                {dashboardData ? 'No orders recorded yet.' : 'Order status data is unavailable.'}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -176,7 +184,7 @@ const VendorDashboard = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {dashboardData.topProducts.map((product) => (
+                {dashboardData?.topProducts.map((product) => (
                   <tr key={product._id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">{product.name}</td>
                     <td className="px-6 py-4 text-gray-500">{product.sales}</td>
@@ -185,6 +193,9 @@ const VendorDashboard = () => {
                     </td>
                   </tr>
                 ))}
+                {dashboardData && dashboardData.topProducts.length === 0 && (
+                  <tr><td colSpan="3" className="px-6 py-6 text-center text-sm text-gray-500">No product sales recorded yet.</td></tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -205,9 +216,9 @@ const VendorDashboard = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {dashboardData.recentOrders.map((order) => (
+                {dashboardData?.recentOrders.map((order) => (
                   <tr key={order._id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 font-medium text-gray-900">{order._id}</td>
+                    <td className="px-6 py-4 font-medium text-gray-900">{order.orderNumber || order._id}</td>
                     <td className="px-6 py-4 text-gray-500">{order.customer}</td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded-full text-xs font-bold ${
@@ -218,6 +229,9 @@ const VendorDashboard = () => {
                     </td>
                   </tr>
                 ))}
+                {dashboardData && dashboardData.recentOrders.length === 0 && (
+                  <tr><td colSpan="3" className="px-6 py-6 text-center text-sm text-gray-500">No recent orders.</td></tr>
+                )}
               </tbody>
             </table>
           </div>

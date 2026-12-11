@@ -1,126 +1,129 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const Category = require('../models/Category');
 const Vendor = require('../models/Vendor');
 const User = require('../models/User');
 const Commission = require('../models/Commission');
-const SalesHistory = require('../models/SalesHistory');
-const Forecast = require('../models/Forecast');
 const moment = require('moment');
 
 exports.getVendorAnalytics = async (req, res, next) => {
   try {
     const vendor = await Vendor.findOne({ user: req.user.id });
+    if (!vendor) return res.status(404).json({ success: false, message: 'Vendor not found' });
+
+    const requestedRange = req.query.range;
+    const range = ['7d', '30d', '1y'].includes(requestedRange) ? requestedRange : '30d';
+    const trendByMonth = range === '1y';
+    const rangeStart = trendByMonth
+      ? moment().startOf('year')
+      : moment().startOf('day').subtract(range === '7d' ? 6 : 29, 'days');
     const today = moment().startOf('day');
     const startOfWeek = moment().startOf('week');
     const startOfMonth = moment().startOf('month');
 
-    // Sales & Revenue Summary
+    const orders = await Order.find({
+      vendor: vendor._id,
+      status: { $ne: 'cancelled' },
+      createdAt: { $gte: rangeStart.toDate() }
+    }).sort({ createdAt: 1 }).populate({
+      path: 'items.product',
+      select: 'category rating'
+    });
+    const categoryIds = [...new Set(orders.flatMap(order =>
+      order.items.map(item => item.product?.category?.toString()).filter(Boolean)
+    ))];
+    const categories = await Category.find({ _id: { $in: categoryIds } }).select('name');
+    const categoryNames = new Map(categories.map(category => [category._id.toString(), category.name]));
+
     const salesSummary = { today: 0, thisWeek: 0, thisMonth: 0, total: 0 };
     const revenueSummary = { today: 0, thisWeek: 0, thisMonth: 0, total: 0 };
-    const ordersCount = { today: 0, thisWeek: 0, thisMonth: 0, total: 0 };
+    const ordersCount = { today: 0, thisWeek: 0, thisMonth: 0, total: orders.length };
+    const productSales = new Map();
+    const categorySales = new Map();
+    const trendSales = new Map();
 
-    const orders = await Order.find({ vendor: vendor._id });
     orders.forEach(order => {
       const orderDate = moment(order.createdAt);
-      const isToday = orderDate.isSameOrAfter(today);
-      const isThisWeek = orderDate.isSameOrAfter(startOfWeek);
-      const isThisMonth = orderDate.isSameOrAfter(startOfMonth);
-
-      const itemsSold = order.items.reduce((acc, item) => acc + item.quantity, 0);
-
-      ordersCount.total++;
+      const itemsSold = order.items.reduce((total, item) => total + item.quantity, 0);
       salesSummary.total += itemsSold;
       revenueSummary.total += order.subtotal;
 
-      if (isToday) {
+      if (orderDate.isSameOrAfter(today)) {
         ordersCount.today++;
         salesSummary.today += itemsSold;
         revenueSummary.today += order.subtotal;
       }
-      if (isThisWeek) {
+      if (orderDate.isSameOrAfter(startOfWeek)) {
         ordersCount.thisWeek++;
         salesSummary.thisWeek += itemsSold;
         revenueSummary.thisWeek += order.subtotal;
       }
-      if (isThisMonth) {
+      if (orderDate.isSameOrAfter(startOfMonth)) {
         ordersCount.thisMonth++;
         salesSummary.thisMonth += itemsSold;
         revenueSummary.thisMonth += order.subtotal;
       }
+
+      const trendKey = orderDate.format(trendByMonth ? 'YYYY-MM' : 'YYYY-MM-DD');
+      trendSales.set(trendKey, (trendSales.get(trendKey) || 0) + itemsSold);
+
+      order.items.forEach(item => {
+        const product = item.product?._id ? item.product : null;
+        const productId = product?._id?.toString() || item.product?.toString() || item.name;
+        const productStats = productSales.get(productId) || {
+          _id: product?._id || productId,
+          name: item.name || 'Product',
+          sold: 0,
+          revenue: 0,
+          rating: product?.rating || null
+        };
+        productStats.sold += item.quantity;
+        productStats.revenue += item.price * item.quantity;
+        productSales.set(productId, productStats);
+
+        const categoryName = product?.category
+          ? categoryNames.get(product.category.toString()) || 'Uncategorized'
+          : 'Uncategorized';
+        categorySales.set(categoryName, (categorySales.get(categoryName) || 0) + item.quantity);
+      });
     });
 
-    const avgOrderValue = ordersCount.total > 0 ? revenueSummary.total / ordersCount.total : 0;
+    const trendEnd = moment().startOf(trendByMonth ? 'month' : 'day');
+    const salesTrend = [];
+    for (const date = rangeStart.clone().startOf(trendByMonth ? 'month' : 'day'); date.isSameOrBefore(trendEnd); date.add(1, trendByMonth ? 'month' : 'day')) {
+      const key = date.format(trendByMonth ? 'YYYY-MM' : 'YYYY-MM-DD');
+      salesTrend.push({
+        label: date.format(trendByMonth ? 'MMM YYYY' : 'DD MMM'),
+        sales: trendSales.get(key) || 0
+      });
+    }
 
-    // Best and Worst Selling Products
-    const products = await Product.find({ vendor: vendor._id }).sort('-sold').populate('category', 'name');
-    const bestSellingProducts = products.slice(0, 5).map(p => ({ name: p.name, sold: p.sold, revenue: p.sold * p.price, image: p.images[0] }));
-    const worstSellingProducts = [...products].sort((a, b) => a.sold - b.sold).slice(0, 5).map(p => ({ name: p.name, sold: p.sold, revenue: p.sold * p.price, image: p.images[0] }));
+    const bestSellingProducts = [...productSales.values()]
+      .sort((a, b) => b.sold - a.sold)
+      .slice(0, 5);
+    const categoryWiseSales = [...categorySales.entries()]
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
 
-    // Category Wise Sales
-    const categoryWiseSales = {};
-    products.forEach(p => {
-      const catName = p.category.name;
-      if (!categoryWiseSales[catName]) categoryWiseSales[catName] = 0;
-      categoryWiseSales[catName] += p.sold;
-    });
-
-    // Daily Sales (last 30 days)
-    const thirtyDaysAgo = moment().subtract(30, 'days').toDate();
-    const dailySalesData = await SalesHistory.aggregate([
-      { $match: { vendor: vendor._id, date: { $gte: thirtyDaysAgo } } },
-      {
-        $group: {
-          _id: { $dateToString: { format: "%Y-%m-%d", date: "$date" } },
-          sales: { $sum: "$quantitySold" },
-          revenue: { $sum: "$revenue" }
-        }
-      },
-      { $sort: { _id: 1 } }
-    ]);
-
-    const dailySales = dailySalesData.map(d => ({ date: d._id, sales: d.sales, revenue: d.revenue }));
-
-    // Monthly Sales (last 12 months)
-    const twelveMonthsAgo = moment().subtract(12, 'months').toDate();
-    const monthlySalesData = await SalesHistory.aggregate([
-      { $match: { vendor: vendor._id, date: { $gte: twelveMonthsAgo } } },
-      {
-        $group: {
-          _id: { $dateToString: { format: "%Y-%m", date: "$date" } },
-          sales: { $sum: "$quantitySold" },
-          revenue: { $sum: "$revenue" }
-        }
-      },
-      { $sort: { _id: 1 } }
-    ]);
-
-    const monthlySales = monthlySalesData.map(d => ({ month: d._id, sales: d.sales, revenue: d.revenue }));
-
-    // Forecast Accuracy
-    const forecasts = await Forecast.find({ vendor: vendor._id });
-    const forecastAccuracy = forecasts.length > 0 ? forecasts.reduce((acc, f) => acc + (f.accuracy || 85), 0) / forecasts.length : 85;
-
-    // Inventory Status
+    const products = await Product.find({ vendor: vendor._id }).select('stock minStockLevel safetyStock');
     const inventoryStatus = { overstock: 0, sufficient: 0, low: 0, critical: 0 };
-    for (const p of products) {
-      if (p.stock <= p.minStockLevel) inventoryStatus.critical++;
-      else if (p.stock <= p.safetyStock) inventoryStatus.low++;
-      else inventoryStatus.sufficient++; // Simple approximation
+    for (const product of products) {
+      if (product.stock <= product.minStockLevel) inventoryStatus.critical++;
+      else if (product.stock <= product.safetyStock) inventoryStatus.low++;
+      else inventoryStatus.sufficient++;
     }
 
     res.status(200).json({
       success: true,
       data: {
+        range,
         salesSummary,
         revenueSummary,
         ordersCount,
-        avgOrderValue,
+        avgOrderValue: ordersCount.total ? revenueSummary.total / ordersCount.total : 0,
         bestSellingProducts,
-        worstSellingProducts,
         categoryWiseSales,
-        dailySales,
-        monthlySales,
-        forecastAccuracy,
+        salesTrend,
         inventoryStatus
       }
     });

@@ -29,24 +29,30 @@ exports.getDashboardStats = async (req, res, next) => {
     const totalOrders = await Order.countDocuments({ vendor: vendor._id });
     const totalProducts = await Product.countDocuments({ vendor: vendor._id });
     const lowStockCount = await Product.countDocuments({ vendor: vendor._id, $expr: { $lte: ['$stock', '$minStockLevel'] } });
+    const sales = await Order.aggregate([
+      { $match: { vendor: vendor._id, status: { $ne: 'cancelled' } } },
+      { $unwind: '$items' },
+      { $group: { _id: null, total: { $sum: '$items.quantity' } } }
+    ]);
     const revenue = await Order.aggregate([
       { $match: { vendor: vendor._id, status: { $ne: 'cancelled' } } },
-      { $group: { _id: null, total: { $sum: '$totalAmount' } } }
+      { $group: { _id: null, total: { $sum: '$subtotal' } } }
     ]);
     const orderStatusData = await Order.aggregate([
       { $match: { vendor: vendor._id } },
       { $group: { _id: '$status', value: { $sum: 1 } } },
       { $project: { _id: 0, name: '$_id', value: 1 } }
     ]);
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
     const revenueData = await Order.aggregate([
-      { $match: { vendor: vendor._id, status: { $ne: 'cancelled' } } },
+      { $match: { vendor: vendor._id, status: { $ne: 'cancelled' }, createdAt: { $gte: thirtyDaysAgo } } },
       { $group: {
         _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-        value: { $sum: '$totalAmount' }
+        value: { $sum: '$subtotal' }
       } },
       { $sort: { _id: 1 } },
-      { $project: { _id: 0, name: '$_id', value: 1 } },
-      { $limit: 30 }
+      { $project: { _id: 0, name: '$_id', value: 1 } }
     ]);
     
     const bestSellers = await Product.find({ vendor: vendor._id }).sort('-sold').limit(5);
@@ -55,7 +61,7 @@ exports.getDashboardStats = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        totalSales: vendor.totalSales,
+        totalSales: sales[0]?.total || 0,
         totalRevenue: revenue[0]?.total || 0,
         totalOrders,
         totalProducts,
