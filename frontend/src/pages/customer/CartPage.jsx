@@ -40,7 +40,7 @@ const CartPage = () => {
   }
 
   const shipping = cartTotal > 999 ? 0 : 99;
-  const tax = cartTotal * 0.05; // 5% tax example
+  const tax = cartTotal * 0.01;
   const finalTotal = cartTotal + shipping + tax;
 
   return (
@@ -126,7 +126,7 @@ const CartPage = () => {
                   <span className="font-medium text-gray-900">{formatCurrency(cartTotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Estimated Tax (5%)</span>
+                  <span>Estimated Tax (1%)</span>
                   <span className="font-medium text-gray-900">{formatCurrency(tax)}</span>
                 </div>
                 <div className="flex justify-between">

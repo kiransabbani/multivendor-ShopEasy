@@ -6,6 +6,15 @@ exports.getCart = async (req, res, next) => {
     let cart = await Cart.findOne({ user: req.user.id }).populate('items.product');
     if (!cart) {
       cart = await Cart.create({ user: req.user.id, items: [] });
+    } else {
+      let pricesUpdated = false;
+      cart.items.forEach(item => {
+        if (item.product && item.price !== item.product.price) {
+          item.price = item.product.price;
+          pricesUpdated = true;
+        }
+      });
+      if (pricesUpdated) await cart.save();
     }
     res.status(200).json({ success: true, data: cart });
   } catch (error) {

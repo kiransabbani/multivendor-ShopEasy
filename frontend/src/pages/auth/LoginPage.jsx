@@ -5,10 +5,11 @@ import toast from 'react-hot-toast';
 import { Eye, EyeOff, ShoppingBag, Zap, TrendingUp, Shield } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 
-const DEMO_CREDENTIALS = [
-  { label: 'Customer', email: 'customer1@example.com', password: 'customer123', color: 'from-emerald-500 to-teal-600' },
-  { label: 'Vendor', email: 'vendor1@multivendor.com', password: 'vendor123', color: 'from-violet-500 to-purple-600' },
-];
+const getDashboardPath = (role) => {
+  if (role === 'admin') return '/admin/dashboard';
+  if (role === 'vendor') return '/vendor/dashboard';
+  return '/dashboard';
+};
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -24,9 +25,7 @@ const LoginPage = () => {
     try {
       const user = await login(email, password);
       toast.success('Welcome back!');
-      if (user.role === 'admin') navigate('/admin/dashboard');
-      else if (user.role === 'vendor') navigate('/vendor/dashboard');
-      else navigate('/');
+      navigate(getDashboardPath(user.role));
     } catch (error) {
       toast.error(error.response?.data?.message || 'Login failed. Please check your credentials.');
     } finally {
@@ -34,16 +33,11 @@ const LoginPage = () => {
     }
   };
 
-  const fillCredentials = (cred) => {
-    setEmail(cred.email);
-    setPassword(cred.password);
-  };
-
   const handleGoogleLogin = async (response) => {
     try {
       const user = await googleLogin(response.credential);
       toast.success('Welcome back!');
-      navigate(user.role === 'admin' ? '/admin/dashboard' : '/');
+      navigate(getDashboardPath(user.role));
     } catch (error) {
       toast.error(error.response?.data?.message || 'Google sign-in failed');
     }
@@ -119,23 +113,6 @@ const LoginPage = () => {
           <div className="mb-8">
             <h1 className="text-3xl font-black text-gray-900 mb-2">Welcome back</h1>
             <p className="text-gray-500 text-sm">Sign in to access your dashboard</p>
-          </div>
-
-          {/* Quick-fill credential pills */}
-          <div className="mb-6">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5">Quick Demo Access</p>
-            <div className="flex flex-wrap gap-2">
-              {DEMO_CREDENTIALS.map((cred) => (
-                <button
-                  key={cred.label}
-                  type="button"
-                  onClick={() => fillCredentials(cred)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold text-white bg-gradient-to-r ${cred.color} hover:opacity-90 transition-opacity shadow-sm`}
-                >
-                  {cred.label}
-                </button>
-              ))}
-            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">

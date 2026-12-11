@@ -30,7 +30,7 @@ const OrderSchema = new mongoose.Schema({
   },
   subtotal: { type: Number, required: true },
   discount: { type: Number, default: 0 },
-  tax: { type: Number, required: true }, // 18% GST
+  tax: { type: Number, required: true }, // 1% GST
   deliveryCharge: { type: Number, default: 0 },
   totalAmount: { type: Number, required: true },
   notes: String,

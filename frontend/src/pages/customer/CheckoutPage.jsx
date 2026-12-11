@@ -74,7 +74,7 @@ const CheckoutPage = () => {
   }, [paymentMethod, paymentPreferenceReady]);
 
   const subtotal = cart?.items?.reduce((sum, item) => sum + item.price * item.quantity, 0) || 0;
-  const tax = subtotal * 0.18;
+  const tax = subtotal * 0.01;
   const delivery = subtotal > 999 ? 0 : 50;
   const total = subtotal + tax + delivery;
 
@@ -224,7 +224,7 @@ const CheckoutPage = () => {
           <h3 className="font-semibold text-gray-900 mb-4">Order Summary</h3>
           <div className="space-y-2 text-sm mb-4">
             <div className="flex justify-between text-gray-600"><span>Subtotal ({cart?.items?.length || 0} items)</span><span>₹{subtotal.toLocaleString()}</span></div>
-            <div className="flex justify-between text-gray-600"><span>GST (18%)</span><span>₹{tax.toFixed(2)}</span></div>
+            <div className="flex justify-between text-gray-600"><span>GST (1%)</span><span>₹{tax.toFixed(2)}</span></div>
             <div className="flex justify-between text-gray-600"><span>Delivery</span><span className={delivery === 0 ? 'text-green-600' : ''}>{delivery === 0 ? 'FREE' : `₹${delivery}`}</span></div>
           </div>
           <div className="border-t border-gray-200 pt-3 flex justify-between font-bold text-lg">

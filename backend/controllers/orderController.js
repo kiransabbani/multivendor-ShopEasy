@@ -58,7 +58,7 @@ exports.placeOrder = async (req, res, next) => {
         };
       });
 
-      const tax = subtotal * 0.18;
+      const tax = subtotal * 0.01;
       const deliveryCharge = subtotal > 999 ? 0 : 50;
       const totalAmount = subtotal + tax + deliveryCharge;
       
