@@ -31,6 +31,9 @@ const VendorProducts = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [formLoading, setFormLoading] = useState(false);
+  const [imageSource, setImageSource] = useState('url');
+  const [imageFile, setImageFile] = useState(null);
+  const [imageFilePreview, setImageFilePreview] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -41,6 +44,17 @@ const VendorProducts = () => {
     imageUrl: '',
     sku: ''
   });
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImageFilePreview('');
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(imageFile);
+    setImageFilePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [imageFile]);
 
   // Delete Confirm State
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -108,6 +122,8 @@ const VendorProducts = () => {
   // Open Add Modal
   const handleOpenAdd = () => {
     setEditingProduct(null);
+    setImageSource('url');
+    setImageFile(null);
     setFormData({
       name: '',
       description: '',
@@ -124,6 +140,8 @@ const VendorProducts = () => {
   // Open Edit Modal
   const handleOpenEdit = (product) => {
     setEditingProduct(product);
+    setImageSource('url');
+    setImageFile(null);
     setFormData({
       name: product.name || '',
       description: product.description || '',
@@ -153,16 +171,29 @@ const VendorProducts = () => {
       stock: Number(formData.stock) || 0,
       minStockLevel: Number(formData.minStockLevel) || 10,
       category: formData.category,
-      sku: formData.sku,
-      images: formData.imageUrl ? [formData.imageUrl] : ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&q=80']
+      sku: formData.sku
     };
+    const fallbackImage = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&q=80';
+    const hasDeviceImage = imageSource === 'device' && imageFile;
+    if (imageSource === 'url') {
+      payload.images = formData.imageUrl ? [formData.imageUrl] : [fallbackImage];
+    } else if (!hasDeviceImage && !editingProduct) {
+      payload.images = [fallbackImage];
+    }
+
+    let requestData = payload;
+    if (hasDeviceImage) {
+      requestData = new FormData();
+      Object.entries(payload).forEach(([key, value]) => requestData.append(key, String(value)));
+      requestData.append('images', imageFile);
+    }
 
     try {
       let response;
       if (editingProduct) {
-        response = await productsAPI.update(editingProduct._id, payload);
+        response = await productsAPI.update(editingProduct._id, requestData);
       } else {
-        response = await productsAPI.create(payload);
+        response = await productsAPI.create(requestData);
       }
       const savedProduct = response.data?.data;
       if (!savedProduct?._id) {
@@ -467,25 +498,46 @@ const VendorProducts = () => {
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Image URL
+              Image Source
             </label>
-            <div className="flex gap-2">
-              <input 
-                type="url" 
-                placeholder="https://images.unsplash.com/..."
+            <select
+              value={imageSource}
+              onChange={(e) => {
+                setImageSource(e.target.value);
+                setImageFile(null);
+              }}
+              className="w-full px-3.5 py-2.5 mb-3 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+            >
+              <option value="device">Upload from device</option>
+              <option value="url">External image address</option>
+            </select>
+            {imageSource === 'device' ? (
+              <div>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                  onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+                <p className="mt-1 text-xs text-gray-500">JPG, PNG, or WebP; up to 5 MB.</p>
+              </div>
+            ) : (
+              <input
+                type="url"
+                placeholder="https://example.com/product-image.jpg"
                 value={formData.imageUrl}
                 onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
                 className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none"
               />
-              {formData.imageUrl && (
-                <img 
-                  src={formData.imageUrl} 
-                  alt="Preview" 
-                  className="w-10 h-10 rounded-lg object-cover border border-gray-300 flex-shrink-0"
-                  onError={(e) => { e.target.style.display = 'none'; }}
-                />
-              )}
-            </div>
+            )}
+            {(imageSource === 'device' ? imageFilePreview : formData.imageUrl) && (
+              <img
+                src={imageSource === 'device' ? imageFilePreview : formData.imageUrl}
+                alt="Product image preview"
+                className="mt-3 w-20 h-20 rounded-lg object-cover border border-gray-300"
+                onError={(e) => { e.target.style.display = 'none'; }}
+              />
+            )}
           </div>
 
           <div>
