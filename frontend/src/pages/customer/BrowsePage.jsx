@@ -7,6 +7,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { Filter, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const DEFAULT_BROWSE_PREFERENCES = {
   category: '',
@@ -20,9 +21,11 @@ const DEFAULT_BROWSE_PREFERENCES = {
 const BrowsePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, loading: authLoading, isAuthenticated } = useAuth();
+  const { socket } = useRealtime();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [catalogVersion, setCatalogVersion] = useState(0);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [preferencesReady, setPreferencesReady] = useState(false);
   const initialUrlPreferences = useRef({
@@ -176,7 +179,28 @@ const BrowsePage = () => {
     };
     fetchProducts();
     return undefined;
-  }, [preferencesReady, searchQuery, selectedCategory, priceRange, selectedRating, inStockOnly, sortBy]);
+  }, [preferencesReady, searchQuery, selectedCategory, priceRange, selectedRating, inStockOnly, sortBy, catalogVersion]);
+
+  useEffect(() => {
+    const handleInventoryUpdate = ({ action, products: updates = [] }) => {
+      const updatesById = new Map(updates.map(update => [update.productId, update]));
+      if (action === 'deleted') {
+        setProducts(prev => prev.filter(product => !updatesById.has(String(product._id))));
+      } else {
+        setProducts(prev => prev.map(product => {
+          const update = updatesById.get(String(product._id));
+          return update ? { ...product, stock: update.stock, sold: update.sold ?? product.sold } : product;
+        }));
+      }
+
+      if (action === 'created' || action === 'deleted') {
+        setCatalogVersion(version => version + 1);
+      }
+    };
+
+    socket?.on('inventory:updated', handleInventoryUpdate);
+    return () => socket?.off('inventory:updated', handleInventoryUpdate);
+  }, [socket]);
 
   const handleCategoryChange = (slug) => {
     setSelectedCategory(selectedCategory === slug ? '' : slug);

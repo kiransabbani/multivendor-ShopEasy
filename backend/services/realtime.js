@@ -1,0 +1,95 @@
+const { Server } = require('socket.io');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const Vendor = require('../models/Vendor');
+
+let io;
+
+const initializeRealtime = (server, allowedOrigins) => {
+  io = new Server(server, {
+    cors: {
+      origin: allowedOrigins,
+      methods: ['GET', 'POST']
+    }
+  });
+
+  io.use(async (socket, next) => {
+    const token = socket.handshake.auth?.token;
+    if (!token) return next();
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+      if (typeof decoded !== 'object' || !decoded.id) {
+        return next(new Error('Not authorized'));
+      }
+    } catch (error) {
+      return next(new Error('Not authorized'));
+    }
+
+    try {
+      const user = await User.findById(decoded.id).select('_id role isActive');
+      if (!user?.isActive) return next(new Error('Not authorized'));
+
+      const userId = user._id.toString();
+      socket.data.user = { id: userId, role: user.role };
+      socket.join(`user:${userId}`);
+      socket.join(`role:${user.role}`);
+
+      if (user.role === 'vendor') {
+        const vendor = await Vendor.findOne({ user: user._id }).select('_id status');
+        if (vendor && ['approved', 'active'].includes(vendor.status)) {
+          socket.join(`vendor:${vendor._id}`);
+        }
+      }
+
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  return io;
+};
+
+const emitOrderEvent = (eventName, order) => {
+  if (!io || !order) return;
+
+  const orderId = order._id?.toString();
+  const customerId = order.customer?._id?.toString() || order.customer?.toString();
+  const vendorId = order.vendor?._id?.toString() || order.vendor?.toString();
+  if (!orderId) return;
+
+  const payload = {
+    orderId,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    vendorId
+  };
+  const rooms = ['role:admin'];
+  if (customerId) rooms.push(`user:${customerId}`);
+  if (vendorId) rooms.push(`vendor:${vendorId}`);
+
+  let broadcast = io.to(rooms[0]);
+  for (const room of rooms.slice(1)) {
+    broadcast = broadcast.to(room);
+  }
+  broadcast.emit(eventName, payload);
+};
+
+const emitInventoryUpdated = (products, action = 'updated') => {
+  if (!io || !Array.isArray(products) || products.length === 0) return;
+
+  const updates = products.map((product) => ({
+    productId: (product._id || product.productId)?.toString(),
+    vendorId: (product.vendor?._id || product.vendor)?.toString(),
+    stock: product.stock,
+    sold: product.sold
+  })).filter((product) => product.productId);
+
+  if (updates.length > 0) {
+    io.emit('inventory:updated', { action, products: updates });
+  }
+};
+
+module.exports = { initializeRealtime, emitOrderEvent, emitInventoryUpdated };

@@ -3,6 +3,7 @@ const Vendor = require('../models/Vendor');
 const Category = require('../models/Category');
 const mongoose = require('mongoose');
 const { storeProductImages } = require('../services/productImageStorage');
+const { emitInventoryUpdated } = require('../services/realtime');
 
 exports.getProducts = async (req, res, next) => {
   try {
@@ -89,6 +90,7 @@ exports.createProduct = async (req, res, next) => {
     }
 
     const product = await Product.create(req.body);
+    emitInventoryUpdated([product], 'created');
     res.status(201).json({ success: true, data: product });
   } catch (error) {
     next(error);
@@ -110,6 +112,7 @@ exports.updateProduct = async (req, res, next) => {
     }
 
     product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    emitInventoryUpdated([product]);
     res.status(200).json({ success: true, data: product });
   } catch (error) {
     next(error);
@@ -127,6 +130,7 @@ exports.deleteProduct = async (req, res, next) => {
     }
 
     await Product.findByIdAndDelete(req.params.id);
+    emitInventoryUpdated([product], 'deleted');
     res.status(200).json({ success: true, data: {} });
   } catch (error) {
     next(error);

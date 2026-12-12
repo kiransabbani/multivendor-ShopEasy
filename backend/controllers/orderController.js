@@ -8,6 +8,7 @@ const SalesHistory = require('../models/SalesHistory');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
 const crypto = require('crypto');
+const { emitInventoryUpdated, emitOrderEvent } = require('../services/realtime');
 
 exports.placeOrder = async (req, res, next) => {
   try {
@@ -38,6 +39,7 @@ exports.placeOrder = async (req, res, next) => {
     });
 
     const orders = [];
+    const inventoryUpdates = [];
     const commissionRate = parseFloat(process.env.COMMISSION_RATE) || 0.10;
 
     for (const vendorId in vendorItems) {
@@ -126,6 +128,7 @@ exports.placeOrder = async (req, res, next) => {
         if (!product) {
           throw Object.assign(new Error(`${item.product.name} no longer has enough stock`), { statusCode: 409 });
         }
+        inventoryUpdates.push(product);
 
         const commissionAmount = product.price * item.quantity * commissionRate;
         const vendorEarnings = (product.price * item.quantity) - commissionAmount;
@@ -183,6 +186,8 @@ exports.placeOrder = async (req, res, next) => {
     cart.items = [];
     await cart.save();
 
+    orders.forEach(order => emitOrderEvent('order:created', order));
+    emitInventoryUpdated(inventoryUpdates);
     res.status(201).json({ success: true, count: orders.length, data: orders });
   } catch (error) {
     next(error);
@@ -227,10 +232,18 @@ exports.cancelOrder = async (req, res, next) => {
     await order.save();
 
     // Restock products
+    const inventoryUpdates = [];
     for (const item of order.items) {
-      await Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity, sold: -item.quantity } });
+      const product = await Product.findByIdAndUpdate(
+        item.product,
+        { $inc: { stock: item.quantity, sold: -item.quantity } },
+        { new: true }
+      );
+      if (product) inventoryUpdates.push(product);
     }
 
+    emitOrderEvent('order:updated', order);
+    emitInventoryUpdated(inventoryUpdates);
     res.status(200).json({ success: true, data: order });
   } catch (error) {
     next(error);
@@ -250,6 +263,7 @@ exports.returnOrder = async (req, res, next) => {
     order.status = 'returned';
     await order.save();
 
+    emitOrderEvent('order:updated', order);
     res.status(200).json({ success: true, data: order });
   } catch (error) {
     next(error);
@@ -294,6 +308,7 @@ exports.updateOrderStatus = async (req, res, next) => {
       priority: 'medium'
     });
 
+    emitOrderEvent('order:updated', order);
     res.status(200).json({ success: true, data: order });
   } catch (error) {
     next(error);

@@ -7,6 +7,8 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import EmptyState from '../../components/common/EmptyState';
 import { TableSkeleton } from '../../components/common/SkeletonLoader';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const DEFAULT_CATEGORIES = [
   { _id: 'c1', name: 'Electronics' },
@@ -20,6 +22,8 @@ const VendorProducts = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const { socket } = useRealtime();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
 
@@ -44,17 +48,17 @@ const VendorProducts = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   // Fetch Products
-  const fetchProducts = useCallback(async () => {
-    setLoading(true);
+  const fetchProducts = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const res = await productsAPI.getVendorProducts();
       const list = res.data?.data || res.data?.products || res.data || [];
       setProducts(Array.isArray(list) ? list : []);
     } catch (err) {
-      console.warn('Backend API unavailable; product catalog is empty');
+      console.error('Failed to fetch vendor products:', err);
       setProducts([]);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
@@ -74,6 +78,32 @@ const VendorProducts = () => {
     };
     loadCategories();
   }, [fetchProducts]);
+
+  useEffect(() => {
+    const handleInventoryUpdate = ({ action, products: updates = [] }) => {
+      const vendorUpdates = updates.filter(update => String(update.vendorId) === String(user?.vendorId));
+      if (vendorUpdates.length === 0) return;
+
+      if (action === 'created') {
+        fetchProducts(false);
+        return;
+      }
+
+      const updatedIds = new Set(vendorUpdates.map(update => update.productId));
+      if (action === 'deleted') {
+        setProducts(prev => prev.filter(product => !updatedIds.has(String(product._id))));
+        return;
+      }
+
+      setProducts(prev => prev.map(product => {
+        const update = vendorUpdates.find(item => item.productId === String(product._id));
+        return update ? { ...product, stock: update.stock, sold: update.sold ?? product.sold } : product;
+      }));
+    };
+
+    socket?.on('inventory:updated', handleInventoryUpdate);
+    return () => socket?.off('inventory:updated', handleInventoryUpdate);
+  }, [fetchProducts, socket, user?.vendorId]);
 
   // Open Add Modal
   const handleOpenAdd = () => {

@@ -3,13 +3,16 @@ const cors = require('cors');
 const morgan = require('morgan');
 const dotenv = require('dotenv');
 const path = require('path');
+const http = require('http');
 const connectDB = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
+const { initializeRealtime } = require('./services/realtime');
 
 // Load env vars
 dotenv.config();
 
 const app = express();
+const server = http.createServer(app);
 
 // Middleware
 const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173')
@@ -57,10 +60,11 @@ app.use('/api/admin', require('./routes/admin'));
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
+initializeRealtime(server, allowedOrigins);
 
 const startServer = async () => {
   await connectDB();
-  app.listen(PORT, () => {
+  server.listen(PORT, () => {
     console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
   });
 };

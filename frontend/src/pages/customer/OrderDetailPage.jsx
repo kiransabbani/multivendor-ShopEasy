@@ -6,6 +6,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import StatusBadge from '../../components/common/StatusBadge';
 import { CheckCircle, Truck, Package, XCircle, ArrowLeft, Download, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -14,9 +15,10 @@ const OrderDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const { socket } = useRealtime();
 
-  const fetchOrder = useCallback(async () => {
-    setLoading(true);
+  const fetchOrder = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setLoadError('');
     try {
       const res = await ordersAPI.getById(id);
@@ -25,13 +27,18 @@ const OrderDetailPage = () => {
       setOrder(null);
       setLoadError(error.response?.data?.message || 'Unable to load this order. Please try again.');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
     fetchOrder();
-  }, [fetchOrder]);
+    const refreshOrder = (event) => {
+      if (event.orderId === id) fetchOrder(false);
+    };
+    socket?.on('order:updated', refreshOrder);
+    return () => socket?.off('order:updated', refreshOrder);
+  }, [fetchOrder, id, socket]);
 
   const orderStatus = order?.status?.toUpperCase();
 

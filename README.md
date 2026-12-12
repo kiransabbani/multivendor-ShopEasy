@@ -115,8 +115,11 @@ so frontend access from another device on the same network does not require
 hard-coded `localhost` URLs or CORS changes. Open `http://<host-LAN-IP>:3000`
 from that device. For a separately hosted API, set `VITE_API_URL` in
 `frontend/.env` to its reachable base URL (including `/api`) and set the
-backend's `FRONTEND_URL` in `backend/.env` to the frontend origin; restart both
-servers after changing environment variables.
+backend's `FRONTEND_URL` in `backend/.env` to the frontend origin. Set
+`VITE_SOCKET_URL` to the backend origin if the Socket.IO connection cannot use
+the frontend proxy. Restart both servers after changing environment variables.
+Order changes and stock changes are broadcast live to authorized order
+participants and connected product/inventory views.
 
 ---
 

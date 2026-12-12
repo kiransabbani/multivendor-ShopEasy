@@ -5,6 +5,7 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, LineChart, Line, XAx
 import { Package, TrendingUp, AlertTriangle, ShoppingCart, DollarSign } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { formatCurrency, formatDate, getStockStatusColor, getStockStatusLabel } from '../../utils/helpers';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
@@ -14,6 +15,7 @@ const VendorDashboard = () => {
   const [dashboardError, setDashboardError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
   const [productView, setProductView] = useState('recent');
+  const { socket } = useRealtime();
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -68,8 +70,16 @@ const VendorDashboard = () => {
     };
     fetchDashboard();
     const interval = setInterval(fetchDashboard, 15000);
-    return () => clearInterval(interval);
-  }, []);
+    socket?.on('order:created', fetchDashboard);
+    socket?.on('order:updated', fetchDashboard);
+    socket?.on('inventory:updated', fetchDashboard);
+    return () => {
+      clearInterval(interval);
+      socket?.off('order:created', fetchDashboard);
+      socket?.off('order:updated', fetchDashboard);
+      socket?.off('inventory:updated', fetchDashboard);
+    };
+  }, [socket]);
 
   if (loading) return <LoadingSpinner />;
 

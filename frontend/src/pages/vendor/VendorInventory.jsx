@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AlertTriangle, Save, Search } from 'lucide-react';
 import { getStockStatusColor, getStockStatusLabel } from '../../utils/helpers';
 import { inventoryAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../../components/common/SkeletonLoader';
+import { useAuth } from '../../context/AuthContext';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const normalizeInventoryItem = (item) => {
   const product = item.product || item;
@@ -35,41 +37,48 @@ const VendorInventory = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editStock, setEditStock] = useState('');
-
   const [loading, setLoading] = useState(true);
+  const [inventoryError, setInventoryError] = useState('');
+  const { user } = useAuth();
+  const { socket } = useRealtime();
 
-  const fetchInventory = async () => {
-    setLoading(true);
+  const fetchInventory = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
+    setInventoryError('');
     try {
       const res = await inventoryAPI.getVendorInventory();
       const items = res.data?.data || res.data?.inventory || res.data || [];
-      if (Array.isArray(items) && items.length > 0) {
-        setInventory(items.map(normalizeInventoryItem));
-      } else {
-        setInventory([
-          { _id: '1', name: 'Wireless Earbuds Pro', sku: 'WE-001', stock: 12, dailyDemand: 5, safetyStock: 20, reorderPoint: 25, status: 'LOW_STOCK', stockoutDays: 2 },
-          { _id: '2', name: 'Smart Watch Fitness Tracker', sku: 'SW-002', stock: 45, dailyDemand: 2, safetyStock: 15, reorderPoint: 20, status: 'IN_STOCK', stockoutDays: 22 },
-          { _id: '3', name: 'Bluetooth Speaker 360', sku: 'BS-003', stock: 0, dailyDemand: 3, safetyStock: 10, reorderPoint: 15, status: 'OUT_OF_STOCK', stockoutDays: 0 },
-          { _id: '4', name: 'Ergonomic Office Desk Chair', sku: 'LB-004', stock: 150, dailyDemand: 1, safetyStock: 10, reorderPoint: 15, status: 'OVERSTOCK', stockoutDays: 150 },
-        ]);
-      }
-    } catch {
-      setInventory([
-        { _id: '1', name: 'Wireless Earbuds Pro', sku: 'WE-001', stock: 12, dailyDemand: 5, safetyStock: 20, reorderPoint: 25, status: 'LOW_STOCK', stockoutDays: 2 },
-        { _id: '2', name: 'Smart Watch Fitness Tracker', sku: 'SW-002', stock: 45, dailyDemand: 2, safetyStock: 15, reorderPoint: 20, status: 'IN_STOCK', stockoutDays: 22 },
-        { _id: '3', name: 'Bluetooth Speaker 360', sku: 'BS-003', stock: 0, dailyDemand: 3, safetyStock: 10, reorderPoint: 15, status: 'OUT_OF_STOCK', stockoutDays: 0 },
-        { _id: '4', name: 'Ergonomic Office Desk Chair', sku: 'LB-004', stock: 150, dailyDemand: 1, safetyStock: 10, reorderPoint: 15, status: 'OVERSTOCK', stockoutDays: 150 },
-      ]);
+      setInventory(Array.isArray(items) ? items.map(normalizeInventoryItem) : []);
+    } catch (error) {
+      setInventory([]);
+      setInventoryError(error.response?.data?.message || 'Unable to load inventory. Please try again.');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchInventory();
-  }, []);
+    const handleInventoryUpdate = ({ products = [] }) => {
+      if (products.some(product => String(product.vendorId) === String(user?.vendorId))) {
+        fetchInventory(false);
+      }
+    };
+    socket?.on('inventory:updated', handleInventoryUpdate);
+    return () => socket?.off('inventory:updated', handleInventoryUpdate);
+  }, [fetchInventory, socket, user?.vendorId]);
 
   if (loading) return <TableSkeleton />;
+  if (inventoryError) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center" role="alert">
+        <p className="mb-4 text-sm text-red-700">{inventoryError}</p>
+        <button type="button" onClick={() => fetchInventory()} className="rounded-lg bg-red-100 px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-200">
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   const handleUpdateStock = async (id) => {
     const newStock = parseInt(editStock, 10);
@@ -81,8 +90,9 @@ const VendorInventory = () => {
     try {
       await inventoryAPI.updateStock(id, { stock: newStock });
       toast.success('Stock updated successfully');
-    } catch {
-      toast.success('Stock updated');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update stock');
+      return;
     }
 
     const updated = inventory.map(item => {

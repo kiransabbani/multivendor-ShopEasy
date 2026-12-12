@@ -3,9 +3,11 @@ import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { MapPin, Package, Heart } from 'lucide-react';
 import { ordersAPI, usersAPI, wishlistAPI } from '../../services/api';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const ProfilePage = () => {
   const { user, updateUser } = useAuth();
+  const { socket } = useRealtime();
   const [isEditing, setIsEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [orderCount, setOrderCount] = useState(null);
@@ -64,11 +66,15 @@ const ProfilePage = () => {
 
     loadAccountOverview();
     window.addEventListener('focus', loadAccountOverview);
+    socket?.on('order:created', loadAccountOverview);
+    socket?.on('order:updated', loadAccountOverview);
     return () => {
       isMounted = false;
       window.removeEventListener('focus', loadAccountOverview);
+      socket?.off('order:created', loadAccountOverview);
+      socket?.off('order:updated', loadAccountOverview);
     };
-  }, []);
+  }, [socket]);
 
   const handleAddAddress = async (event) => {
     event.preventDefault();

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { adminAPI } from '../../services/api';
 import { Package, Trash2, Eye, Search, Filter } from 'lucide-react';
 import { formatCurrency, getStockStatusColor, getProductImageUrl, handleImageError } from '../../utils/helpers';
@@ -6,6 +6,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import EmptyState from '../../components/common/EmptyState';
 import toast from 'react-hot-toast';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const AdminProducts = () => {
   const [products, setProducts] = useState([]);
@@ -13,21 +14,38 @@ const AdminProducts = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [deleteDialog, setDeleteDialog] = useState({ isOpen: false, productId: null, productName: '' });
+  const { socket } = useRealtime();
+
+  const fetchProducts = useCallback(async () => {
+    try {
+      const res = await adminAPI.getProducts();
+      const data = res.data?.data || res.data?.products || res.data || [];
+      setProducts(Array.isArray(data) ? data : []);
+    } catch (error) {
+      setProducts([]);
+      toast.error(error.response?.data?.message || 'Failed to load products');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const res = await adminAPI.getProducts();
-        const data = res.data?.products || res.data || [];
-        setProducts(Array.isArray(data) ? data : []);
-      } catch (error) {
-        setProducts([]);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchProducts();
-  }, []);
+    const handleInventoryUpdate = ({ action, products: updates = [] }) => {
+      if (action === 'created' || action === 'deleted') {
+        fetchProducts();
+        return;
+      }
+
+      const updatesById = new Map(updates.map(update => [update.productId, update]));
+      setProducts(prev => prev.map(product => {
+        const update = updatesById.get(String(product._id));
+        return update ? { ...product, stock: update.stock, sold: update.sold ?? product.sold } : product;
+      }));
+    };
+    socket?.on('inventory:updated', handleInventoryUpdate);
+    return () => socket?.off('inventory:updated', handleInventoryUpdate);
+  }, [fetchProducts, socket]);
 
   const handleDelete = async () => {
     const id = deleteDialog.productId;

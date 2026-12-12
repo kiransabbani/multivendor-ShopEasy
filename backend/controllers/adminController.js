@@ -5,6 +5,7 @@ const Product = require('../models/Product');
 const Order = require('../models/Order');
 const Commission = require('../models/Commission');
 const Notification = require('../models/Notification');
+const { emitInventoryUpdated } = require('../services/realtime');
 
 exports.getUsers = async (req, res, next) => {
   try {
@@ -110,7 +111,8 @@ exports.getProducts = async (req, res, next) => {
 
 exports.deleteProduct = async (req, res, next) => {
   try {
-    await Product.findByIdAndDelete(req.params.id);
+    const product = await Product.findByIdAndDelete(req.params.id);
+    if (product) emitInventoryUpdated([product], 'deleted');
     res.status(200).json({ success: true, data: {} });
   } catch (error) {
     next(error);

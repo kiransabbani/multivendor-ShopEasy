@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
 import { notificationsAPI } from '../services/api';
 import { useAuth } from './AuthContext';
+import { useRealtime } from './RealtimeContext';
 
 const NotificationContext = createContext();
 
@@ -9,6 +10,7 @@ export const useNotification = () => useContext(NotificationContext);
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const { isAuthenticated } = useAuth();
+  const { socket } = useRealtime();
 
   const fetchNotifications = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -23,8 +25,15 @@ export const NotificationProvider = ({ children }) => {
   useEffect(() => {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 15000);
-    return () => clearInterval(interval);
-  }, [fetchNotifications]);
+    const refreshNotifications = () => fetchNotifications();
+    socket?.on('order:created', refreshNotifications);
+    socket?.on('order:updated', refreshNotifications);
+    return () => {
+      clearInterval(interval);
+      socket?.off('order:created', refreshNotifications);
+      socket?.off('order:updated', refreshNotifications);
+    };
+  }, [fetchNotifications, socket]);
 
   const markAsRead = async (id) => {
     try {

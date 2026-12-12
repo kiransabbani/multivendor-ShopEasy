@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ShoppingCart } from 'lucide-react';
 import StarRating from '../common/StarRating';
@@ -6,11 +6,26 @@ import { useCart } from '../../context/CartContext';
 import { wishlistAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { formatCurrency, getProductImageUrl, handleImageError, isPersistedProductId } from '../../utils/helpers';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const ProductCard = ({ product }) => {
   const { addToCart } = useCart();
   const [inWishlist, setInWishlist] = React.useState(false);
+  const [stock, setStock] = useState(product.stock ?? 0);
+  const { socket } = useRealtime();
   const isPersistedProduct = isPersistedProductId(product._id);
+
+  useEffect(() => setStock(product.stock ?? 0), [product.stock]);
+
+  useEffect(() => {
+    const handleInventoryUpdate = ({ action, products: updates = [] }) => {
+      const update = updates.find(item => item.productId === String(product._id));
+      if (update) setStock(action === 'deleted' ? 0 : update.stock);
+    };
+
+    socket?.on('inventory:updated', handleInventoryUpdate);
+    return () => socket?.off('inventory:updated', handleInventoryUpdate);
+  }, [product._id, socket]);
 
   const toggleWishlist = async (e) => {
     e.preventDefault();
@@ -70,6 +85,9 @@ const ProductCard = ({ product }) => {
       <div className="p-4">
         <h3 className="text-gray-900 font-semibold truncate mb-1">{product.name}</h3>
         <p className="text-gray-500 text-xs mb-2 truncate">Sold by: {product.vendor?.storeName || 'Unknown Vendor'}</p>
+        <p className={`text-xs font-medium mb-2 ${stock > 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+          {stock > 0 ? `${stock} in stock` : 'Out of stock'}
+        </p>
         
         <div className="mb-3">
           <StarRating rating={product.rating || 0} count={product.numReviews || 0} />
@@ -84,8 +102,9 @@ const ProductCard = ({ product }) => {
           </div>
           <button 
             onClick={handleAddToCart}
+            disabled={!isPersistedProduct || stock <= 0}
             aria-label={`Add ${product.name} to cart`}
-            className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all hover:scale-105"
+            className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-600 hover:text-white transition-all hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-50 disabled:hover:text-blue-600 disabled:hover:scale-100"
           >
             <ShoppingCart className="w-5 h-5" />
           </button>

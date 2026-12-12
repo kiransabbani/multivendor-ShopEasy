@@ -6,6 +6,7 @@ import Modal from '../../components/common/Modal';
 import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
 import { TableSkeleton } from '../../components/common/SkeletonLoader';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const STATUS_TABS = ['ALL', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURNED'];
 const PAYMENT_STATUSES = ['ALL', 'PENDING', 'PAID', 'FAILED'];
@@ -18,9 +19,10 @@ const AdminOrders = () => {
   const [paymentFilter, setPaymentFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const { socket } = useRealtime();
 
-  const fetchOrders = useCallback(async () => {
-    setLoading(true);
+  const fetchOrders = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setLoadError('');
     try {
       const res = await adminAPI.getOrders();
@@ -30,13 +32,20 @@ const AdminOrders = () => {
       setOrders([]);
       setLoadError(error.response?.data?.message || 'Unable to load orders. Please try again.');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     fetchOrders();
-  }, [fetchOrders]);
+    const refreshOrders = () => fetchOrders(false);
+    socket?.on('order:created', refreshOrders);
+    socket?.on('order:updated', refreshOrders);
+    return () => {
+      socket?.off('order:created', refreshOrders);
+      socket?.off('order:updated', refreshOrders);
+    };
+  }, [fetchOrders, socket]);
 
   const filteredOrders = orders.filter(order => {
     const status = (order.status || 'PENDING').toUpperCase();

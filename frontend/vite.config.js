@@ -18,6 +18,14 @@ export default defineConfig({
           proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'));
         },
       },
+      '/socket.io': {
+        target: 'http://localhost:5000',
+        ws: true,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'));
+          proxy.on('proxyReqWs', (proxyReq) => proxyReq.removeHeader('origin'));
+        },
+      },
     },
   },
 })

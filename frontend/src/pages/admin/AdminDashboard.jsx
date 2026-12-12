@@ -5,6 +5,7 @@ import { adminAPI } from '../../services/api';
 import { formatDate } from '../../utils/helpers';
 import { TableSkeleton } from '../../components/common/SkeletonLoader';
 import toast from 'react-hot-toast';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState({
@@ -22,6 +23,7 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const { socket } = useRealtime();
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -71,8 +73,19 @@ const AdminDashboard = () => {
   useEffect(() => {
     fetchDashboardData();
     const interval = setInterval(fetchDashboardData, 15000);
-    return () => clearInterval(interval);
-  }, [fetchDashboardData]);
+    const handleInventoryUpdate = ({ action }) => {
+      if (action === 'created' || action === 'deleted') fetchDashboardData();
+    };
+    socket?.on('order:created', fetchDashboardData);
+    socket?.on('order:updated', fetchDashboardData);
+    socket?.on('inventory:updated', handleInventoryUpdate);
+    return () => {
+      clearInterval(interval);
+      socket?.off('order:created', fetchDashboardData);
+      socket?.off('order:updated', fetchDashboardData);
+      socket?.off('inventory:updated', handleInventoryUpdate);
+    };
+  }, [fetchDashboardData, socket]);
 
   if (loading) return <TableSkeleton />;
 

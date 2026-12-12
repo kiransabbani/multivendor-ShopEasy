@@ -10,12 +10,14 @@ import ProductGrid from '../../components/product/ProductGrid';
 import { formatCurrency, getStockStatusColor, getStockStatusLabel, handleImageError, getProductImageUrl, isPersistedProductId } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 import { Heart, ShoppingCart, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { isAuthenticated, user } = useAuth();
+  const { socket } = useRealtime();
   
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
@@ -65,6 +67,18 @@ const ProductDetailPage = () => {
     fetchProductDetails();
     window.scrollTo(0, 0);
   }, [id]);
+
+  useEffect(() => {
+    const handleInventoryUpdate = ({ action, products: updates = [] }) => {
+      const update = updates.find(item => item.productId === id);
+      if (update) {
+        setProduct(current => current ? { ...current, stock: action === 'deleted' ? 0 : update.stock } : current);
+      }
+    };
+
+    socket?.on('inventory:updated', handleInventoryUpdate);
+    return () => socket?.off('inventory:updated', handleInventoryUpdate);
+  }, [id, socket]);
 
   const handleAddToCart = () => {
     addToCart(product._id, quantity);

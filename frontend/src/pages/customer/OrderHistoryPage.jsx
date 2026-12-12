@@ -5,6 +5,7 @@ import { formatDate, formatCurrency, getProductImageUrl, handleImageError } from
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import StatusBadge from '../../components/common/StatusBadge';
 import { Package, ChevronRight, Search, RefreshCw } from 'lucide-react';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const ORDER_STATUSES = ['ALL', 'PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURNED'];
 
@@ -14,9 +15,10 @@ const OrderHistoryPage = () => {
   const [loadError, setLoadError] = useState('');
   const [activeTab, setActiveTab] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const { socket } = useRealtime();
 
-  const fetchOrders = useCallback(async () => {
-    setLoading(true);
+  const fetchOrders = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setLoadError('');
     try {
       const res = await ordersAPI.getMyOrders();
@@ -26,13 +28,20 @@ const OrderHistoryPage = () => {
       setOrders([]);
       setLoadError(error.response?.data?.message || 'Unable to load your orders. Please try again.');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     fetchOrders();
-  }, [fetchOrders]);
+    const refreshOrders = () => fetchOrders(false);
+    socket?.on('order:created', refreshOrders);
+    socket?.on('order:updated', refreshOrders);
+    return () => {
+      socket?.off('order:created', refreshOrders);
+      socket?.off('order:updated', refreshOrders);
+    };
+  }, [fetchOrders, socket]);
 
   if (loading) return <LoadingSpinner />;
 

@@ -2,6 +2,7 @@ const Production = require('../models/Production');
 const Product = require('../models/Product');
 const Vendor = require('../models/Vendor');
 const Forecast = require('../models/Forecast');
+const { emitInventoryUpdated } = require('../services/realtime');
 
 exports.getProductionRecommendations = async (req, res, next) => {
   try {
@@ -97,7 +98,12 @@ exports.updateProductionAction = async (req, res, next) => {
     if (!production) return res.status(404).json({ success: false, message: 'Production record not found' });
     
     if (action === 'completed') {
-      await Product.findByIdAndUpdate(production.product, { $inc: { stock: production.recommendedProduction } });
+      const product = await Product.findByIdAndUpdate(
+        production.product,
+        { $inc: { stock: production.recommendedProduction } },
+        { new: true }
+      );
+      if (product) emitInventoryUpdated([product]);
     }
     
     res.status(200).json({ success: true, data: production });

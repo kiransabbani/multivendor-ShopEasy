@@ -7,6 +7,7 @@ import EmptyState from '../../components/common/EmptyState';
 import { TableSkeleton } from '../../components/common/SkeletonLoader';
 import StatusBadge from '../../components/common/StatusBadge';
 import toast from 'react-hot-toast';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const STATUS_TABS = ['ALL', 'PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 
@@ -20,9 +21,10 @@ const VendorOrders = () => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const { socket } = useRealtime();
 
-  const fetchOrders = useCallback(async () => {
-    setLoading(true);
+  const fetchOrders = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const res = await ordersAPI.getVendorOrders();
       const list = res.data?.data || res.data?.orders || res.data || [];
@@ -31,13 +33,20 @@ const VendorOrders = () => {
       setOrders([]);
       toast.error(error.response?.data?.message || 'Failed to load vendor orders');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     fetchOrders();
-  }, [fetchOrders]);
+    const refreshOrders = () => fetchOrders(false);
+    socket?.on('order:created', refreshOrders);
+    socket?.on('order:updated', refreshOrders);
+    return () => {
+      socket?.off('order:created', refreshOrders);
+      socket?.off('order:updated', refreshOrders);
+    };
+  }, [fetchOrders, socket]);
 
   const handleUpdateStatus = async (orderId, newStatus) => {
     setActionLoading(true);

@@ -6,21 +6,27 @@ import { ordersAPI, wishlistAPI } from '../../services/api';
 import { formatCurrency, formatDate, getOrderStatusColor, getProductImageUrl } from '../../utils/helpers';
 import { ShoppingBag, Heart, Package, User, ArrowRight, Star, Clock, MapPin } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { useRealtime } from '../../context/RealtimeContext';
 
 const CustomerDashboard = () => {
   const { user } = useAuth();
   const { cartCount } = useCart();
+  const { socket } = useRealtime();
   const [orders, setOrders] = useState([]);
   const [wishlistItems, setWishlistItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
+
     const fetchData = async () => {
       try {
         const [ordersRes, wishlistRes] = await Promise.allSettled([
           ordersAPI.getMyOrders(),
           wishlistAPI.get(),
         ]);
+
+        if (!isMounted) return;
 
         if (ordersRes.status === 'fulfilled') {
           const data = ordersRes.value.data?.data || ordersRes.value.data || [];
@@ -36,14 +42,23 @@ const CustomerDashboard = () => {
           setWishlistItems([]);
         }
       } catch {
-        setOrders([]);
-        setWishlistItems([]);
+        if (isMounted) {
+          setOrders([]);
+          setWishlistItems([]);
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
     fetchData();
-  }, []);
+    socket?.on('order:created', fetchData);
+    socket?.on('order:updated', fetchData);
+    return () => {
+      isMounted = false;
+      socket?.off('order:created', fetchData);
+      socket?.off('order:updated', fetchData);
+    };
+  }, [socket]);
 
   if (loading) return <LoadingSpinner />;
 

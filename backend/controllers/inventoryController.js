@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const Vendor = require('../models/Vendor');
 const Forecast = require('../models/Forecast');
+const { emitInventoryUpdated } = require('../services/realtime');
 
 exports.getInventory = async (req, res, next) => {
   try {
@@ -75,6 +76,7 @@ exports.updateStock = async (req, res, next) => {
     
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
     
+    emitInventoryUpdated([product]);
     res.status(200).json({ success: true, data: product });
   } catch (error) {
     next(error);
