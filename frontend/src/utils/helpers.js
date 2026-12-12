@@ -67,10 +67,13 @@ export const getHikeLabelColor = (label) => {
 export const getOrderStatusColor = (status) => {
   switch (status?.toUpperCase()) {
     case 'PENDING': return 'badge-yellow';
+    case 'CONFIRMED':
     case 'PROCESSING': return 'badge-blue';
     case 'SHIPPED': return 'badge-blue';
+    case 'OUT_FOR_DELIVERY': return 'badge-blue';
     case 'DELIVERED': return 'badge-green';
     case 'CANCELLED': return 'badge-red';
+    case 'RETURNED': return 'badge-gray';
     default: return 'badge-gray';
   }
 };

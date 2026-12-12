@@ -119,7 +119,10 @@ exports.deleteProduct = async (req, res, next) => {
 
 exports.getOrders = async (req, res, next) => {
   try {
-    const orders = await Order.find().populate('customer', 'name').populate('vendor', 'storeName');
+    const orders = await Order.find()
+      .sort({ createdAt: -1 })
+      .populate('customer', 'name email')
+      .populate('vendor', 'storeName');
     res.status(200).json({ success: true, count: orders.length, data: orders });
   } catch (error) {
     next(error);

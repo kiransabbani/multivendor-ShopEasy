@@ -52,24 +52,39 @@ net start MongoDB
 ```powershell
 cd backend
 npm install
-node scripts/seed.js    # Populates database with sample data
+node scripts/seed.js --confirm-reset    # Resets the database with demo data
 npm run dev             # Start backend on http://localhost:5000
 ```
 
-The seed command must finish with `Data Imported!` before using the demo login
-buttons. It creates the admin, vendor, and customer demo accounts. Public
-registration creates customers and vendors; vendor accounts remain unavailable
-until an administrator approves them.
+The seed command deletes existing users, vendors, categories, products, orders,
+invoices, commissions, and sales history before creating demo accounts. Use it
+only against a disposable development database. It creates the admin, vendor,
+and customer demo accounts. Public registration creates customers and vendors;
+vendor accounts remain unavailable until an administrator approves them.
+
+The seed script does not create customer orders; orders are created by checkout.
+To preview and remove legacy orders belonging only to the seeded `Customer 1`
+through `Customer 10` accounts, run:
+
+```powershell
+cd backend
+node scripts/removeSeededCustomerOrders.js
+node scripts/removeSeededCustomerOrders.js --confirm
+```
+
+The first command is a dry run. The confirmation command also removes invoices
+and commissions attached to those matched demo orders; it does not delete orders
+for other customer accounts.
 
 **Expected seed output:**
 ```
 Data Cleared...
-Users: 16
-Vendors: 5
+Users: 12
+Vendors: 1
 Categories: 8
-Products: 20
-Sales History: 1800
-Orders: 30
+Products: 0
+Sales History: 0
+Orders: 0
 Data Imported!
 ```
 

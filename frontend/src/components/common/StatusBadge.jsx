@@ -3,8 +3,10 @@ import React from 'react';
 const statusConfig = {
   // Order statuses
   PENDING: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pending' },
+  CONFIRMED: { bg: 'bg-indigo-100', text: 'text-indigo-800', label: 'Confirmed' },
   PROCESSING: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Processing' },
   SHIPPED: { bg: 'bg-purple-100', text: 'text-purple-800', label: 'Shipped' },
+  OUT_FOR_DELIVERY: { bg: 'bg-cyan-100', text: 'text-cyan-800', label: 'Out for Delivery' },
   DELIVERED: { bg: 'bg-green-100', text: 'text-green-800', label: 'Delivered' },
   CANCELLED: { bg: 'bg-red-100', text: 'text-red-800', label: 'Cancelled' },
   RETURNED: { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Returned' },
@@ -20,6 +22,7 @@ const statusConfig = {
   // Payment
   PAID: { bg: 'bg-green-100', text: 'text-green-800', label: 'Paid' },
   UNPAID: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Unpaid' },
+  FAILED: { bg: 'bg-red-100', text: 'text-red-800', label: 'Failed' },
   // Production
   IN_PROGRESS: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'In Progress' },
   COMPLETED: { bg: 'bg-green-100', text: 'text-green-800', label: 'Completed' },

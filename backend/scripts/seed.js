@@ -41,6 +41,7 @@ const importData = async () => {
     await Vendor.deleteMany();
     await Category.deleteMany();
     await Product.deleteMany();
+    // Orders are intentionally created through checkout, not seeded as customer activity.
     await Order.deleteMany();
     await Invoice.deleteMany();
     await Commission.deleteMany();
@@ -146,6 +147,12 @@ const importData = async () => {
 };
 
 const seed = async () => {
+  if (!process.argv.includes('--confirm-reset')) {
+    console.error('This seed operation deletes existing users, vendors, categories, products, orders, invoices, commissions, and sales history. Re-run with --confirm-reset only against a disposable development database.');
+    process.exitCode = 1;
+    return;
+  }
+
   try {
     await mongoose.connect(process.env.MONGO_URI);
     await importData();

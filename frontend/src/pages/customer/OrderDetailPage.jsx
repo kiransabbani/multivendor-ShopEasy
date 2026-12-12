@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ordersAPI } from '../../services/api';
-import { formatDateTime, formatCurrency, getOrderStatusColor, getProductImageUrl, handleImageError } from '../../utils/helpers';
+import { formatDateTime, formatCurrency, getProductImageUrl, handleImageError } from '../../utils/helpers';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { CheckCircle, Truck, Package, XCircle, ArrowLeft, Download } from 'lucide-react';
+import StatusBadge from '../../components/common/StatusBadge';
+import { CheckCircle, Truck, Package, XCircle, ArrowLeft, Download, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const OrderDetailPage = () => {
@@ -11,21 +12,26 @@ const OrderDetailPage = () => {
   const navigate = useNavigate();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
-  useEffect(() => {
-    const fetchOrder = async () => {
-      try {
-        const res = await ordersAPI.getById(id);
-        setOrder(res.data?.data || res.data?.order || res.data);
-      } catch (error) {
-        setOrder(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchOrder();
+  const fetchOrder = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const res = await ordersAPI.getById(id);
+      setOrder(res.data?.data || res.data?.order || res.data);
+    } catch (error) {
+      setOrder(null);
+      setLoadError(error.response?.data?.message || 'Unable to load this order. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    fetchOrder();
+  }, [fetchOrder]);
 
   const orderStatus = order?.status?.toUpperCase();
 
@@ -44,7 +50,18 @@ const OrderDetailPage = () => {
   };
 
   if (loading) return <LoadingSpinner />;
-  if (!order) return <div className="text-center py-20 font-bold">Order not found</div>;
+  if (!order) {
+    return (
+      <div className="text-center py-20">
+        <p className="font-bold text-gray-900 mb-4">{loadError || 'Order not found'}</p>
+        {loadError && (
+          <button type="button" onClick={fetchOrder} className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 rounded-lg font-medium hover:bg-blue-100">
+            <RefreshCw className="w-4 h-4" /> Retry
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="bg-gray-50 min-h-screen py-8">
@@ -56,11 +73,11 @@ const OrderDetailPage = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-6">
           <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Order #{order._id}</h1>
+              <h1 className="text-2xl font-bold text-gray-900">Order #{order.orderNumber || order._id}</h1>
               <p className="text-gray-500 text-sm mt-1">Placed on {formatDateTime(order.date || order.createdAt)}</p>
             </div>
             <div className="flex items-center space-x-4">
-              <span className={`${getOrderStatusColor(order.status)} text-sm px-3 py-1`}>{order.status}</span>
+              <StatusBadge status={orderStatus} />
               {orderStatus === 'DELIVERED' && (
                 <button onClick={() => navigate(`/invoice/${order._id}`)} className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg flex items-center text-sm font-medium transition-colors">
                   <Download className="w-4 h-4 mr-1" /> Invoice
@@ -166,6 +183,16 @@ const OrderDetailPage = () => {
             <div className="text-sm text-gray-500">
               Payment Method: <span className="font-medium text-gray-900">{order.paymentMethod?.toUpperCase() === 'ONLINE' ? 'Prepaid (Online)' : 'Cash on Delivery'}</span>
             </div>
+            <div className="flex items-center justify-between text-sm text-gray-500 mt-2">
+              <span>Payment Status</span>
+              <StatusBadge status={order.paymentStatus || 'PENDING'} />
+            </div>
+            {order.estimatedDelivery && (
+              <div className="flex justify-between text-sm text-gray-500 mt-2">
+                <span>Estimated Delivery</span>
+                <span className="font-medium text-gray-900">{formatDateTime(order.estimatedDelivery)}</span>
+              </div>
+            )}
           </div>
         </div>
 
