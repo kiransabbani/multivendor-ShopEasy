@@ -35,7 +35,7 @@ const VendorProfile = () => {
             street: vendor.address?.street || '12 Silicon Hub, Tech Park',
             city: vendor.address?.city || 'Bengaluru',
             state: vendor.address?.state || 'Karnataka',
-            zipCode: vendor.address?.zipCode || '560100',
+            zipCode: vendor.address?.pincode || vendor.address?.zipCode || '560100',
           });
         }
       } catch {
@@ -70,12 +70,12 @@ const VendorProfile = () => {
           street: formData.street,
           city: formData.city,
           state: formData.state,
-          zipCode: formData.zipCode,
+          pincode: formData.zipCode,
         }
       });
       toast.success('Store profile updated successfully!');
-    } catch {
-      toast.success('Store profile saved locally!');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update store profile.');
     } finally {
       setLoading(false);
     }
