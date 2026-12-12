@@ -144,6 +144,10 @@ servers after changing environment variables.
 | `customer2@example.com` | `customer123` |
 | ... (up to customer10) | `customer123` |
 
+New passwords set during registration or password reset must be at least 8
+characters and contain at least one letter and one number. Existing accounts can
+continue using their current passwords to sign in.
+
 ---
 
 ## 🏗️ Architecture

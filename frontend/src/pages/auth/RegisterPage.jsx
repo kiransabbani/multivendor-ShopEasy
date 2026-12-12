@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
+import { PASSWORD_PATTERN, PASSWORD_REQUIREMENTS, isPasswordValid } from '../../utils/passwordPolicy';
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -35,6 +36,9 @@ const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isPasswordValid(formData.password)) {
+      return toast.error(PASSWORD_REQUIREMENTS);
+    }
     if (formData.password !== formData.confirmPassword) {
       return toast.error("Passwords don't match");
     }
@@ -100,7 +104,7 @@ const RegisterPage = () => {
               <label className="block text-sm font-medium text-gray-700">Password</label>
               <div className="mt-1">
                 <div className="relative">
-                  <input name="password" type={showPassword ? 'text' : 'password'} required value={formData.password} onChange={handleChange} className="input pr-10" />
+                  <input name="password" type={showPassword ? 'text' : 'password'} required minLength={8} pattern={PASSWORD_PATTERN} title={PASSWORD_REQUIREMENTS} value={formData.password} onChange={handleChange} className="input pr-10" />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -111,13 +115,14 @@ const RegisterPage = () => {
                   </button>
                 </div>
               </div>
+              <p className="mt-1 text-xs text-gray-500">{PASSWORD_REQUIREMENTS}</p>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700">Confirm Password</label>
               <div className="mt-1">
                 <div className="relative">
-                  <input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required value={formData.confirmPassword} onChange={handleChange} className="input pr-10" />
+                  <input name="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} required minLength={8} pattern={PASSWORD_PATTERN} title={PASSWORD_REQUIREMENTS} value={formData.confirmPassword} onChange={handleChange} className="input pr-10" />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { PASSWORD_REQUIREMENTS, isPasswordValid } = require('../utils/passwordPolicy');
 
 const AddressSchema = new mongoose.Schema({
   street: String,
@@ -44,7 +45,11 @@ const UserSchema = new mongoose.Schema({
   password: {
     type: String,
     required: function() { return !this.googleId; },
-    minlength: [6, 'Password must be at least 6 characters'],
+    minlength: [8, PASSWORD_REQUIREMENTS],
+    validate: {
+      validator: isPasswordValid,
+      message: PASSWORD_REQUIREMENTS
+    },
     select: false
   },
   googleId: { type: String, unique: true, sparse: true, select: false },

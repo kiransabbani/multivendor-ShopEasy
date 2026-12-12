@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 const { isEmailConfigured, sendPasswordResetOtp } = require('../services/emailService');
+const { PASSWORD_REQUIREMENTS, isPasswordValid } = require('../utils/passwordPolicy');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const PASSWORD_RESET_OTP_TTL_MS = 10 * 60 * 1000;
@@ -36,8 +37,8 @@ exports.register = async (req, res, next) => {
     if (!name?.trim() || !email || !password) {
       return res.status(400).json({ success: false, message: 'Name, email, and password are required' });
     }
-    if (password.length < 6) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    if (!isPasswordValid(password)) {
+      return res.status(400).json({ success: false, message: PASSWORD_REQUIREMENTS });
     }
 
     const userExists = await User.findOne({ email });
@@ -306,8 +307,8 @@ exports.resetPassword = async (req, res, next) => {
     if (!/^\d{6}$/.test(otp)) {
       return res.status(400).json({ success: false, message: 'Enter the 6-digit code from your email' });
     }
-    if (newPassword.length < 6) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    if (!isPasswordValid(newPassword)) {
+      return res.status(400).json({ success: false, message: PASSWORD_REQUIREMENTS });
     }
 
     const user = await User.findOne({ email }).select(

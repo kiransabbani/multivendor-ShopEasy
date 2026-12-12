@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, KeyRound, LockKeyhole, Mail, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authAPI } from '../../services/api';
+import { PASSWORD_PATTERN, PASSWORD_REQUIREMENTS, isPasswordValid } from '../../utils/passwordPolicy';
 
 const ForgotPasswordPage = () => {
   const navigate = useNavigate();
@@ -29,6 +30,10 @@ const ForgotPasswordPage = () => {
 
   const handleResetPassword = async (event) => {
     event.preventDefault();
+    if (!isPasswordValid(newPassword)) {
+      toast.error(PASSWORD_REQUIREMENTS);
+      return;
+    }
     if (newPassword !== confirmPassword) {
       toast.error('Passwords do not match');
       return;
@@ -110,12 +115,15 @@ const ForgotPasswordPage = () => {
                 id="new-password"
                 type="password"
                 autoComplete="new-password"
-                minLength={6}
+                minLength={8}
+                pattern={PASSWORD_PATTERN}
+                title={PASSWORD_REQUIREMENTS}
                 required
                 value={newPassword}
                 onChange={event => setNewPassword(event.target.value)}
                 className="input w-full"
               />
+              <p className="mt-1 text-xs text-gray-500">{PASSWORD_REQUIREMENTS}</p>
             </div>
             <div>
               <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold text-gray-700">Confirm new password</label>
@@ -123,7 +131,9 @@ const ForgotPasswordPage = () => {
                 id="confirm-password"
                 type="password"
                 autoComplete="new-password"
-                minLength={6}
+                minLength={8}
+                pattern={PASSWORD_PATTERN}
+                title={PASSWORD_REQUIREMENTS}
                 required
                 value={confirmPassword}
                 onChange={event => setConfirmPassword(event.target.value)}
