@@ -4,7 +4,7 @@ import { vendorAPI } from '../../services/api';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { Package, TrendingUp, AlertTriangle, ShoppingCart, DollarSign } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { formatCurrency, getStockStatusColor, getStockStatusLabel } from '../../utils/helpers';
+import { formatCurrency, formatDate, getStockStatusColor, getStockStatusLabel } from '../../utils/helpers';
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
@@ -13,6 +13,7 @@ const VendorDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [productView, setProductView] = useState('recent');
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -33,6 +34,17 @@ const VendorDashboard = () => {
             _id: product._id,
             name: product.name,
             sales: product.sold,
+            status: product.stock === 0
+              ? 'OUT_OF_STOCK'
+              : product.stock <= product.minStockLevel
+                ? 'LOW_STOCK'
+                : 'IN_STOCK'
+          })),
+          recentProducts: (raw.recentProducts || []).map(product => ({
+            _id: product._id,
+            name: product.name,
+            createdAt: product.createdAt,
+            stock: product.stock,
             status: product.stock === 0
               ? 'OUT_OF_STOCK'
               : product.stock <= product.minStockLevel
@@ -68,6 +80,9 @@ const VendorDashboard = () => {
     { label: 'Total Products', value: dashboardData?.totalProducts ?? '—', Icon: Package, color: 'bg-purple-100 text-purple-600' },
     { label: 'Low Stock Items', value: dashboardData?.lowStockCount ?? '—', Icon: AlertTriangle, color: 'bg-amber-100 text-amber-600' }
   ];
+  const displayedProducts = productView === 'recent'
+    ? dashboardData?.recentProducts || []
+    : dashboardData?.topProducts || [];
 
   return (
     <div className="space-y-7">
@@ -171,7 +186,29 @@ const VendorDashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden">
           <div className="p-6 border-b border-gray-100 flex justify-between items-center">
-            <h2 className="text-lg font-bold text-gray-900">Top Performing Products</h2>
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">
+                {productView === 'recent' ? 'Recently Added Products' : 'Top Performing Products'}
+              </h2>
+              <div className="flex gap-3 mt-2">
+                <button
+                  type="button"
+                  onClick={() => setProductView('top')}
+                  aria-pressed={productView === 'top'}
+                  className={`text-xs font-semibold ${productView === 'top' ? 'text-blue-700' : 'text-gray-500 hover:text-gray-800'}`}
+                >
+                  Top Sellers
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProductView('recent')}
+                  aria-pressed={productView === 'recent'}
+                  className={`text-xs font-semibold ${productView === 'recent' ? 'text-blue-700' : 'text-gray-500 hover:text-gray-800'}`}
+                >
+                  Recently Added
+                </button>
+              </div>
+            </div>
             <Link to="/vendor/products" className="text-sm text-blue-600 hover:underline">View All</Link>
           </div>
           <div className="overflow-x-auto">
@@ -179,22 +216,26 @@ const VendorDashboard = () => {
               <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-medium">
                 <tr>
                   <th className="px-6 py-3">Product</th>
-                  <th className="px-6 py-3">Sales</th>
+                  <th className="px-6 py-3">{productView === 'recent' ? 'Added' : 'Sales'}</th>
                   <th className="px-6 py-3">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {dashboardData?.topProducts.map((product) => (
+                {displayedProducts.map((product) => (
                   <tr key={product._id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">{product.name}</td>
-                    <td className="px-6 py-4 text-gray-500">{product.sales}</td>
+                    <td className="px-6 py-4 text-gray-500">
+                      {productView === 'recent' ? formatDate(product.createdAt) : product.sales}
+                    </td>
                     <td className="px-6 py-4">
                       <span className={`${getStockStatusColor(product.status)}`}>{getStockStatusLabel(product.status)}</span>
                     </td>
                   </tr>
                 ))}
-                {dashboardData && dashboardData.topProducts.length === 0 && (
-                  <tr><td colSpan="3" className="px-6 py-6 text-center text-sm text-gray-500">No product sales recorded yet.</td></tr>
+                {dashboardData && displayedProducts.length === 0 && (
+                  <tr><td colSpan="3" className="px-6 py-6 text-center text-sm text-gray-500">
+                    {productView === 'recent' ? 'No products have been added yet.' : 'No product sales recorded yet.'}
+                  </td></tr>
                 )}
               </tbody>
             </table>

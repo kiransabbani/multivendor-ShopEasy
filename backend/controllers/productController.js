@@ -136,7 +136,7 @@ exports.deleteProduct = async (req, res, next) => {
 exports.getVendorProducts = async (req, res, next) => {
   try {
     const vendor = await Vendor.findOne({ user: req.user.id });
-    const products = await Product.find({ vendor: vendor._id }).populate('category');
+    const products = await Product.find({ vendor: vendor._id }).sort({ createdAt: -1 }).populate('category');
     res.status(200).json({ success: true, count: products.length, data: products });
   } catch (error) {
     next(error);

@@ -56,6 +56,7 @@ exports.getDashboardStats = async (req, res, next) => {
     ]);
     
     const bestSellers = await Product.find({ vendor: vendor._id }).sort('-sold').limit(5);
+    const recentProducts = await Product.find({ vendor: vendor._id }).sort('-createdAt').limit(5);
     const recentOrders = await Order.find({ vendor: vendor._id }).sort('-createdAt').limit(5).populate('customer', 'name email');
 
     res.status(200).json({
@@ -69,6 +70,7 @@ exports.getDashboardStats = async (req, res, next) => {
         revenueData,
         orderStatusData,
         bestSellers,
+        recentProducts,
         recentOrders
       }
     });

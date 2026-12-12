@@ -128,34 +128,27 @@ const VendorProducts = () => {
     };
 
     try {
+      let response;
       if (editingProduct) {
-        await productsAPI.update(editingProduct._id, payload);
-        toast.success('Product updated successfully!');
+        response = await productsAPI.update(editingProduct._id, payload);
       } else {
-        await productsAPI.create(payload);
-        toast.success('Product created successfully!');
+        response = await productsAPI.create(payload);
       }
-      fetchProducts();
-      setIsModalOpen(false);
-    } catch {
-      // Graceful local update for demo environments
-      if (editingProduct) {
-        setProducts(prev => prev.map(p => p._id === editingProduct._id ? { 
-          ...p, 
-          ...payload, 
-          category: categories.find(c => c._id === formData.category) || { name: 'General' } 
-        } : p));
-        toast.success('Product updated locally!');
-      } else {
-        const newProd = {
-          _id: `p-${Date.now()}`,
-          ...payload,
-          category: categories.find(c => c._id === formData.category) || { name: 'General' }
-        };
-        setProducts(prev => [newProd, ...prev]);
-        toast.success('Product added successfully!');
+      const savedProduct = response.data?.data;
+      if (!savedProduct?._id) {
+        throw new Error('The server did not return the saved product.');
       }
+      setProducts(prev => editingProduct
+        ? prev.map(product => product._id === savedProduct._id ? savedProduct : product)
+        : [savedProduct, ...prev.filter(product => product._id !== savedProduct._id)]);
+      if (!editingProduct) {
+        setSearchTerm('');
+        setSelectedCategory('');
+      }
+      toast.success(editingProduct ? 'Product updated successfully!' : 'Product created successfully!');
       setIsModalOpen(false);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || 'Failed to save product');
     } finally {
       setFormLoading(false);
     }
