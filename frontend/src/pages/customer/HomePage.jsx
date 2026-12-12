@@ -124,7 +124,6 @@ const HomePage = () => {
               <h3 className="font-bold text-sm text-gray-900 truncate mt-0.5">Minimalist Chrono Watch</h3>
               <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
                 <span className="text-lg font-extrabold text-gray-900">₹4,999</span>
-                <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">In Stock</span>
               </div>
             </div>
           </div>

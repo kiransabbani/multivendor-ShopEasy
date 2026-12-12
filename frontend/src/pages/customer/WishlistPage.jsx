@@ -88,11 +88,6 @@ const WishlistPage = () => {
                   <div className="mt-auto">
                     <div className="flex justify-between items-end mb-4">
                       <span className="text-xl font-bold text-gray-900">{formatCurrency(product.price)}</span>
-                      {product.stock > 0 ? (
-                        <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">In Stock</span>
-                      ) : (
-                        <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">Out of Stock</span>
-                      )}
                     </div>
                     <button 
                       onClick={() => handleMoveToCart(product)}

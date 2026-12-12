@@ -85,9 +85,6 @@ const ProductCard = ({ product }) => {
       <div className="p-4">
         <h3 className="text-gray-900 font-semibold truncate mb-1">{product.name}</h3>
         <p className="text-gray-500 text-xs mb-2 truncate">Sold by: {product.vendor?.storeName || 'Unknown Vendor'}</p>
-        <p className={`text-xs font-medium mb-2 ${stock > 0 ? 'text-emerald-700' : 'text-red-600'}`}>
-          {stock > 0 ? `${stock} in stock` : 'Out of stock'}
-        </p>
         
         <div className="mb-3">
           <StarRating rating={product.rating || 0} count={product.numReviews || 0} />

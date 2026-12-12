@@ -7,7 +7,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import StarRating from '../../components/common/StarRating';
 import ProductCard from '../../components/product/ProductCard';
 import ProductGrid from '../../components/product/ProductGrid';
-import { formatCurrency, getStockStatusColor, getStockStatusLabel, handleImageError, getProductImageUrl, isPersistedProductId } from '../../utils/helpers';
+import { formatCurrency, handleImageError, getProductImageUrl, isPersistedProductId } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 import { Heart, ShoppingCart, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { useRealtime } from '../../context/RealtimeContext';
@@ -199,10 +199,6 @@ const ProductDetailPage = () => {
               <div className="flex items-center mb-6">
                 <StarRating rating={product.rating} count={product.numReviews} />
                 <span className="mx-4 text-gray-300">|</span>
-                <span className={`px-3 py-1 rounded-full text-xs font-bold ${getStockStatusColor(product.status)}`}>
-                  {getStockStatusLabel(product.status)}
-                </span>
-                <span className="mx-4 text-gray-300">|</span>
                 <span className="text-gray-500 text-sm">SKU: {product.sku || product._id.slice(-6)}</span>
               </div>
 
@@ -241,9 +237,6 @@ const ProductDetailPage = () => {
                       +
                     </button>
                   </div>
-                  <span className="text-sm text-gray-500">
-                    {product.stock > 0 && product.stock < 10 ? `Only ${product.stock} left in stock!` : ''}
-                  </span>
                 </div>
 
                 <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
