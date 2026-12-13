@@ -114,11 +114,20 @@ const CheckoutPage = () => {
   const delivery = subtotal > 999 ? 0 : 50;
   const total = subtotal + tax + delivery;
 
-  const handlePlaceOrder = async () => {
-    if (!shippingAddress.street || !shippingAddress.city || !shippingAddress.pincode) {
-      toast.error('Please fill all address fields');
-      return;
+  const validateShippingAddress = () => {
+    if (!shippingAddress.street || !shippingAddress.city || !shippingAddress.state || !shippingAddress.pincode) {
+      toast.error('Please complete your shipping address');
+      return false;
     }
+    if (!/^[0-9]{10}$/.test(shippingAddress.phone)) {
+      toast.error('Phone number must contain exactly 10 digits');
+      return false;
+    }
+    return true;
+  };
+
+  const handlePlaceOrder = async () => {
+    if (!validateShippingAddress()) return;
     setPlacing(true);
     try {
       const res = await ordersAPI.place({ shippingAddress, paymentMethod });
@@ -232,13 +241,28 @@ const CheckoutPage = () => {
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div><label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label><input className="input" value={shippingAddress.name} onChange={e => setShippingAddress(p => ({...p, name: e.target.value}))} placeholder="John Doe" /></div>
-                <div><label className="block text-sm font-medium text-gray-700 mb-1">Phone</label><input className="input" value={shippingAddress.phone} onChange={e => setShippingAddress(p => ({...p, phone: e.target.value}))} placeholder="9876543210" /></div>
+                <div>
+                  <label htmlFor="shipping-phone" className="block text-sm font-medium text-gray-700 mb-1">Phone Number (10 digits)</label>
+                  <input
+                    id="shipping-phone"
+                    className="input"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="[0-9]{10}"
+                    value={shippingAddress.phone}
+                    onChange={e => setShippingAddress(p => ({ ...p, phone: e.target.value }))}
+                    placeholder="9876543210"
+                    aria-describedby="shipping-phone-hint"
+                  />
+                  <p id="shipping-phone-hint" className="mt-1 text-xs text-gray-500">Enter exactly 10 digits, with no spaces or symbols.</p>
+                </div>
                 <div className="sm:col-span-2"><label className="block text-sm font-medium text-gray-700 mb-1">Street Address</label><input className="input" value={shippingAddress.street} onChange={e => setShippingAddress(p => ({...p, street: e.target.value}))} placeholder="123, MG Road" /></div>
                 <div><label className="block text-sm font-medium text-gray-700 mb-1">City</label><input className="input" value={shippingAddress.city} onChange={e => setShippingAddress(p => ({...p, city: e.target.value}))} placeholder="Mumbai" /></div>
                 <div><label className="block text-sm font-medium text-gray-700 mb-1">State</label><input className="input" value={shippingAddress.state} onChange={e => setShippingAddress(p => ({...p, state: e.target.value}))} placeholder="Maharashtra" /></div>
                 <div><label className="block text-sm font-medium text-gray-700 mb-1">Pincode</label><input className="input" value={shippingAddress.pincode} onChange={e => setShippingAddress(p => ({...p, pincode: e.target.value}))} placeholder="400001" /></div>
               </div>
-              <button onClick={() => { if (!shippingAddress.street || !shippingAddress.city || !shippingAddress.pincode) { toast.error('Fill required fields'); return; } setStep(2); }} className="btn-primary mt-6 w-full">Continue to Payment</button>
+              <button onClick={() => { if (validateShippingAddress()) setStep(2); }} className="btn-primary mt-6 w-full">Continue to Payment</button>
             </div>
           )}
 

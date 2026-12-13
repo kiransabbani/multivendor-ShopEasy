@@ -15,7 +15,7 @@ const OrderSchema = new mongoose.Schema({
   items: [OrderItemSchema],
   shippingAddress: {
     name: String,
-    phone: String,
+    phone: { type: String, required: true, match: /^[0-9]{10}$/ },
     street: String,
     city: String,
     state: String,

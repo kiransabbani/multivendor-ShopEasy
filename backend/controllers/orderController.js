@@ -19,6 +19,9 @@ exports.placeOrder = async (req, res, next) => {
     if (!shippingAddress?.street || !shippingAddress?.city || !shippingAddress?.state || !shippingAddress?.pincode) {
       return res.status(400).json({ success: false, message: 'Complete shipping address is required' });
     }
+    if (typeof shippingAddress.phone !== 'string' || !/^[0-9]{10}$/.test(shippingAddress.phone)) {
+      return res.status(400).json({ success: false, message: 'Shipping phone number must contain exactly 10 digits' });
+    }
     const cart = await Cart.findOne({ user: req.user.id }).populate('items.product');
 
     if (!cart || cart.items.length === 0) {
