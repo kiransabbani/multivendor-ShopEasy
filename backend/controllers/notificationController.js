@@ -2,7 +2,10 @@ const Notification = require('../models/Notification');
 
 exports.getNotifications = async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ user: req.user.id }).sort('-createdAt').limit(50);
+    const notifications = await Notification.find({ user: req.user.id })
+      .populate('relatedOrder', 'orderNumber status')
+      .sort('-createdAt')
+      .limit(50);
     res.status(200).json({ success: true, count: notifications.length, data: notifications });
   } catch (error) {
     next(error);

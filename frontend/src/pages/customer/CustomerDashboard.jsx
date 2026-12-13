@@ -2,15 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { useNotification } from '../../context/NotificationContext';
 import { ordersAPI, wishlistAPI } from '../../services/api';
 import { formatCurrency, formatDate, getOrderStatusColor, getProductImageUrl } from '../../utils/helpers';
-import { ShoppingBag, Heart, Package, User, ArrowRight, Star, Clock, MapPin } from 'lucide-react';
+import { ShoppingBag, Heart, Package, User, ArrowRight, Star, Clock, MapPin, Bell, Check } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { useRealtime } from '../../context/RealtimeContext';
 
 const CustomerDashboard = () => {
   const { user } = useAuth();
   const { cartCount } = useCart();
+  const { notifications, markAsRead } = useNotification();
   const { socket } = useRealtime();
   const [orders, setOrders] = useState([]);
   const [wishlistItems, setWishlistItems] = useState([]);
@@ -63,6 +65,8 @@ const CustomerDashboard = () => {
   if (loading) return <LoadingSpinner />;
 
   const firstName = user?.name?.split(' ')[0] || 'Customer';
+  const orderNotifications = notifications
+    .filter(notification => ['order_created', 'order_update'].includes(notification.type));
   const deliveredCount = orders.filter(o => o.status?.toUpperCase() === 'DELIVERED').length;
   const pendingCount = orders.filter(o => ['PENDING', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY'].includes(o.status?.toUpperCase())).length;
 
@@ -90,6 +94,51 @@ const CustomerDashboard = () => {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12">
+        <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-8" aria-labelledby="order-notifications-heading">
+          <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+            <h2 id="order-notifications-heading" className="text-base font-bold text-gray-900 flex items-center gap-2">
+              <Bell className="w-4 h-4 text-blue-600" /> Order Notifications
+            </h2>
+            <span className="text-xs text-gray-500">{orderNotifications.length} updates</span>
+          </div>
+          {orderNotifications.length === 0 ? (
+            <p className="p-5 text-sm text-gray-500">Order updates will appear here.</p>
+          ) : (
+            <ul className="max-h-96 overflow-y-auto divide-y divide-gray-50">
+              {orderNotifications.map(notification => (
+                <li key={notification._id} className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${notification.isRead ? '' : 'bg-blue-50/40'}`}>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900">{notification.title}</p>
+                    {notification.relatedOrder?.orderNumber && (
+                      <p className="text-xs font-semibold text-blue-700 mt-1">
+                        Order #{notification.relatedOrder.orderNumber}
+                      </p>
+                    )}
+                    <p className="text-sm text-gray-600 mt-0.5">{notification.message}</p>
+                    <p className="text-xs text-gray-400 mt-1">{formatDate(notification.createdAt)}</p>
+                  </div>
+                  <div className="flex items-center gap-4 flex-shrink-0">
+                    {notification.relatedOrder && (
+                      <Link to={`/orders/${notification.relatedOrder._id}`} className="text-xs text-blue-600 font-semibold hover:underline">
+                        View order
+                      </Link>
+                    )}
+                    {!notification.isRead && (
+                      <button
+                        type="button"
+                        onClick={() => markAsRead(notification._id)}
+                        className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-blue-600"
+                      >
+                        <Check className="w-3.5 h-3.5" /> Mark read
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         {/* Stats Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {[

@@ -12,6 +12,7 @@ const NotificationSchema = new mongoose.Schema({
   isRead: { type: Boolean, default: false },
   priority: { type: String, enum: ['low', 'medium', 'high', 'critical'], default: 'low' },
   relatedProduct: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+  relatedOrder: { type: mongoose.Schema.Types.ObjectId, ref: 'Order' },
   createdAt: { type: Date, default: Date.now }
 });
 

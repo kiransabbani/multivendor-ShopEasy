@@ -91,6 +91,7 @@ exports.placeOrder = async (req, res, next) => {
           type: 'order_created',
           title: 'New Order',
           message: `Order ${order.orderNumber} has been placed.`,
+          relatedOrder: order._id,
           priority: 'high'
         },
         ...admins.map(admin => ({
@@ -98,8 +99,17 @@ exports.placeOrder = async (req, res, next) => {
           type: 'order_created',
           title: 'New Order Received',
           message: `${order.orderNumber} was placed for ${vendor.storeName}.`,
+          relatedOrder: order._id,
           priority: 'medium'
-        }))
+        })),
+        {
+          user: req.user.id,
+          type: 'order_created',
+          title: 'Order Placed',
+          message: `Your order ${order.orderNumber} has been placed successfully.`,
+          relatedOrder: order._id,
+          priority: 'medium'
+        }
       ];
       await Notification.insertMany(notifications);
 
@@ -242,6 +252,15 @@ exports.cancelOrder = async (req, res, next) => {
       if (product) inventoryUpdates.push(product);
     }
 
+    await Notification.create({
+      user: order.customer,
+      type: 'order_update',
+      title: 'Order Cancelled',
+      message: `Your order ${order.orderNumber} has been cancelled.`,
+      relatedOrder: order._id,
+      priority: 'medium'
+    });
+
     emitOrderEvent('order:updated', order);
     emitInventoryUpdated(inventoryUpdates);
     res.status(200).json({ success: true, data: order });
@@ -262,6 +281,15 @@ exports.returnOrder = async (req, res, next) => {
 
     order.status = 'returned';
     await order.save();
+
+    await Notification.create({
+      user: order.customer,
+      type: 'order_update',
+      title: 'Return Requested',
+      message: `A return has been requested for order ${order.orderNumber}.`,
+      relatedOrder: order._id,
+      priority: 'medium'
+    });
 
     emitOrderEvent('order:updated', order);
     res.status(200).json({ success: true, data: order });
@@ -300,11 +328,14 @@ exports.updateOrderStatus = async (req, res, next) => {
     await order.save();
 
     // Notify customer
+    const displayStatus = status.replace(/_/g, ' ');
+    const titleStatus = displayStatus.replace(/\b\w/g, character => character.toUpperCase());
     await Notification.create({
       user: order.customer,
       type: 'order_update',
-      title: 'Order Status Updated',
-      message: `Your order ${order.orderNumber} is now ${status}.`,
+      title: `Order ${titleStatus}`,
+      message: `Your order ${order.orderNumber} status is now ${displayStatus}.`,
+      relatedOrder: order._id,
       priority: 'medium'
     });
 
