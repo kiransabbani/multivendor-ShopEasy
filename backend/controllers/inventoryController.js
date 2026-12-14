@@ -1,44 +1,38 @@
 const Product = require('../models/Product');
 const Vendor = require('../models/Vendor');
-const Forecast = require('../models/Forecast');
+const Order = require('../models/Order');
+const calculateInventoryMetrics = require('../utils/inventoryMetrics');
 const { emitInventoryUpdated } = require('../services/realtime');
 
 exports.getInventory = async (req, res, next) => {
   try {
     const vendor = await Vendor.findOne({ user: req.user.id });
     const products = await Product.find({ vendor: vendor._id });
-    
+    const analysisStart = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const orders = await Order.find({
+      vendor: vendor._id,
+      createdAt: { $gte: analysisStart },
+      status: { $nin: ['cancelled', 'returned'] }
+    }).select('items.product items.quantity').lean();
+    const orderedUnitsByProduct = new Map();
+
+    for (const order of orders) {
+      for (const item of order.items) {
+        const productId = String(item.product);
+        orderedUnitsByProduct.set(
+          productId,
+          (orderedUnitsByProduct.get(productId) || 0) + item.quantity
+        );
+      }
+    }
+
     const inventoryData = [];
 
     for (const product of products) {
-      const forecast = await Forecast.findOne({ product: product._id }).sort('-createdAt');
-      
-      let avgDailyDemand = 0;
-      let forecastedMonthlyDemand = 0;
-      
-      if (forecast) {
-        avgDailyDemand = forecast.avgDailyDemand;
-        forecastedMonthlyDemand = forecast.monthlyForecast;
-      } else {
-        const daysSinceCreation = Math.max(1, (Date.now() - product.createdAt.getTime()) / (1000 * 3600 * 24));
-        avgDailyDemand = product.sold / daysSinceCreation;
-        forecastedMonthlyDemand = avgDailyDemand * 30;
-      }
-
-      const reorderPoint = avgDailyDemand * product.leadTime + product.safetyStock;
-      const recommendedInventory = forecastedMonthlyDemand + product.safetyStock;
-      const stockDays = avgDailyDemand > 0 ? product.stock / avgDailyDemand : 999;
-      
-      let status;
-      if (product.stock > recommendedInventory * 1.2) {
-        status = 'overstock';
-      } else if (product.stock >= reorderPoint) {
-        status = 'sufficient';
-      } else if (product.stock >= reorderPoint * 0.5) {
-        status = 'low';
-      } else {
-        status = 'critical';
-      }
+      const metrics = calculateInventoryMetrics(
+        product,
+        orderedUnitsByProduct.get(product._id.toString()) || 0
+      );
 
       inventoryData.push({
         product: {
@@ -49,11 +43,7 @@ exports.getInventory = async (req, res, next) => {
         },
         currentStock: product.stock,
         safetyStock: product.safetyStock,
-        avgDailyDemand: Math.round(avgDailyDemand * 100) / 100,
-        reorderPoint: Math.round(reorderPoint),
-        recommendedInventory: Math.round(recommendedInventory),
-        stockDays: Math.round(stockDays),
-        status
+        ...metrics
       });
     }
 

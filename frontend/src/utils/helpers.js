@@ -50,6 +50,7 @@ export const getStockStatusLabel = (status) => {
     case 'LOW_STOCK': return 'Low Stock';
     case 'OUT_OF_STOCK': return 'Out of Stock';
     case 'OVERSTOCK': return 'Overstock';
+    case 'NO_DATA': return 'No recent orders';
     default: return status || 'Unknown';
   }
 };

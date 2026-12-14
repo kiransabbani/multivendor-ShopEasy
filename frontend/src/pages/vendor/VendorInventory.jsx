@@ -14,9 +14,11 @@ const normalizeInventoryItem = (item) => {
     low: 'LOW_STOCK',
     sufficient: 'IN_STOCK',
     overstock: 'OVERSTOCK',
+    no_data: 'NO_DATA',
   };
   const stock = item.currentStock ?? item.stock ?? 0;
   const dailyDemand = item.avgDailyDemand ?? item.dailyDemand ?? 0;
+  const hasOrderHistory = item.hasOrderHistory ?? dailyDemand > 0;
 
   return {
     ...item,
@@ -25,9 +27,12 @@ const normalizeInventoryItem = (item) => {
     sku: product.sku || 'N/A',
     stock,
     dailyDemand,
+    hasOrderHistory,
     safetyStock: item.safetyStock ?? 0,
     reorderPoint: item.reorderPoint ?? 0,
-    stockoutDays: item.stockDays ?? item.stockoutDays ?? (dailyDemand > 0 ? stock / dailyDemand : 999),
+    stockoutDays: hasOrderHistory
+      ? item.stockDays ?? item.stockoutDays ?? (dailyDemand > 0 ? stock / dailyDemand : null)
+      : null,
     status: statusMap[item.status] || item.status || 'IN_STOCK',
   };
 };
@@ -95,20 +100,8 @@ const VendorInventory = () => {
       return;
     }
 
-    const updated = inventory.map(item => {
-      if (item._id === id) {
-        let status = 'IN_STOCK';
-        if (newStock === 0) status = 'OUT_OF_STOCK';
-        else if (newStock <= (item.reorderPoint || 15)) status = 'LOW_STOCK';
-        else if (newStock > (item.safetyStock || 10) * 3) status = 'OVERSTOCK';
-        
-        const demand = item.dailyDemand || 1;
-        return { ...item, stock: newStock, status, stockoutDays: Math.floor(newStock / demand) };
-      }
-      return item;
-    });
-    setInventory(updated);
     setEditingId(null);
+    await fetchInventory(false);
   };
 
   const filteredInventory = inventory.filter(item => 
@@ -116,12 +109,17 @@ const VendorInventory = () => {
     item.sku.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const criticalCount = inventory.filter(i => i.status === 'OUT_OF_STOCK' || i.stockoutDays < 3).length;
+  const criticalCount = inventory.filter(i =>
+    i.status === 'OUT_OF_STOCK' || (i.hasOrderHistory && i.stockoutDays < 3)
+  ).length;
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-gray-900">Inventory Management</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Inventory Management</h1>
+          <p className="mt-1 text-sm text-gray-500">Demand estimates use customer orders from the last 30 days, excluding cancellations and returns.</p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -197,7 +195,7 @@ const VendorInventory = () => {
                           <span className="font-bold text-lg">{item.stock}</span>
                           <span className={`${getStockStatusColor(item.status)}`}>{getStockStatusLabel(item.status)}</span>
                         </div>
-                        {item.stock <= item.reorderPoint && item.stock > 0 && (
+                        {item.hasOrderHistory && item.stock <= item.reorderPoint && item.stock > 0 && (
                           <div className="text-xs text-yellow-600 flex items-center">
                             Below reorder point ({item.reorderPoint})
                           </div>
@@ -205,11 +203,17 @@ const VendorInventory = () => {
                       </div>
                     )}
                   </td>
-                  <td className="px-6 py-4 font-medium text-gray-700">{item.dailyDemand} / day</td>
+                  <td className="px-6 py-4 font-medium text-gray-700">
+                    {item.hasOrderHistory ? `${item.dailyDemand} / day` : '—'}
+                  </td>
                   <td className="px-6 py-4 text-gray-500">{item.safetyStock} units</td>
                   <td className="px-6 py-4">
-                    <div className={`font-medium ${item.stockoutDays < 7 ? 'text-red-600' : 'text-gray-900'}`}>
-                      {item.stockoutDays === 0 ? 'Out now' : `${Math.floor(item.stockoutDays)} days`}
+                    <div className={`font-medium ${item.hasOrderHistory && item.stockoutDays < 7 ? 'text-red-600' : 'text-gray-900'}`}>
+                      {item.stockoutDays === null
+                        ? '—'
+                        : item.stockoutDays === 0
+                          ? 'Out now'
+                          : `${Math.floor(item.stockoutDays)} days`}
                     </div>
                   </td>
                   <td className="px-6 py-4">
