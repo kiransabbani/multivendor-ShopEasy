@@ -13,7 +13,6 @@ const CheckoutPage = () => {
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(true);
   const [placing, setPlacing] = useState(false);
-  const [orderSuccess, setOrderSuccess] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [paymentPreferenceReady, setPaymentPreferenceReady] = useState(false);
   const lastSavedPaymentMethod = useRef('cod');
@@ -130,10 +129,10 @@ const CheckoutPage = () => {
     if (!validateShippingAddress()) return;
     setPlacing(true);
     try {
-      const res = await ordersAPI.place({ shippingAddress, paymentMethod });
-      setOrderSuccess(res.data.data);
+      await ordersAPI.place({ shippingAddress, paymentMethod });
       clearCart();
       toast.success('Order placed successfully!');
+      navigate('/dashboard');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to place order');
     } finally {
@@ -144,34 +143,6 @@ const CheckoutPage = () => {
   if (loading) return (
     <div className="flex justify-center items-center min-h-screen">
       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-    </div>
-  );
-
-  if (orderSuccess) return (
-    <div className="max-w-lg mx-auto px-4 py-20 text-center">
-      <div className="bg-white rounded-2xl shadow-lg p-10">
-        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-          <CheckCircle className="w-10 h-10 text-green-600" />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Placed!</h2>
-        <p className="text-gray-500 mb-6">Your order has been placed successfully.</p>
-        {Array.isArray(orderSuccess) ? orderSuccess.map(o => (
-          <div key={o._id} className="bg-gray-50 rounded-xl p-4 mb-3 text-left">
-            <p className="font-semibold text-blue-700">{o.orderNumber}</p>
-            <p className="text-sm text-gray-600">Total: ₹{o.totalAmount?.toFixed(2)}</p>
-            <p className="text-sm text-gray-600">Status: {o.status}</p>
-          </div>
-        )) : (
-          <div className="bg-gray-50 rounded-xl p-4 mb-3 text-left">
-            <p className="font-semibold text-blue-700">{orderSuccess.orderNumber}</p>
-            <p className="text-sm text-gray-600">Total: ₹{orderSuccess.totalAmount?.toFixed(2)}</p>
-          </div>
-        )}
-        <div className="flex gap-3 mt-6">
-          <button onClick={() => navigate('/orders')} className="flex-1 btn-primary">View Orders</button>
-          <button onClick={() => navigate('/browse')} className="flex-1 btn-secondary">Continue Shopping</button>
-        </div>
-      </div>
     </div>
   );
 

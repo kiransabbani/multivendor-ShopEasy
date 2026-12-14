@@ -8,7 +8,7 @@ import { GoogleLogin } from '@react-oauth/google';
 const getDashboardPath = (role) => {
   if (role === 'admin') return '/admin/dashboard';
   if (role === 'vendor') return '/vendor/dashboard';
-  return '/dashboard';
+  return '/';
 };
 
 const LoginPage = () => {
