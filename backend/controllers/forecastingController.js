@@ -1,8 +1,8 @@
 const Forecast = require('../models/Forecast');
 const Product = require('../models/Product');
 const Vendor = require('../models/Vendor');
-const Order = require('../models/Order');
-const { buildDailyOrderHistory, createOrderBasedForecast } = require('../utils/orderForecast');
+const { refreshOrderForecast } = require('../services/orderForecastService');
+const { emitForecastUpdated } = require('../services/realtime');
 
 exports.runForecast = async (req, res, next) => {
   try {
@@ -12,35 +12,15 @@ exports.runForecast = async (req, res, next) => {
     const product = await Product.findOne({ _id: productId, vendor: vendor._id });
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
 
-    const historyDays = 90;
-    const endDate = new Date();
-    endDate.setUTCHours(0, 0, 0, 0);
-    const startDate = new Date(endDate);
-    startDate.setUTCDate(startDate.getUTCDate() - historyDays + 1);
+    const forecast = await refreshOrderForecast(product, vendor);
+    if (!forecast) {
+      return res.status(400).json({
+        success: false,
+        message: 'Not enough order history. Need sales on at least 7 different days to forecast demand.'
+      });
+    }
 
-    const orders = await Order.find({
-      vendor: vendor._id,
-      status: { $nin: ['cancelled', 'returned'] },
-      createdAt: { $gte: startDate },
-      'items.product': product._id
-    }).select('createdAt items').lean();
-
-    const historicalSales = buildDailyOrderHistory(orders, product._id, startDate, endDate);
-    const forecastData = createOrderBasedForecast(historicalSales);
-
-    const forecast = await Forecast.findOneAndUpdate(
-      { product: product._id, vendor: vendor._id },
-      {
-        $set: {
-          vendor: vendor._id,
-          forecastDate: new Date(),
-          ...forecastData
-        },
-        $unset: { accuracy: 1 }
-      },
-      { new: true, upsert: true, runValidators: true }
-    );
-
+    emitForecastUpdated(forecast);
     res.status(200).json({ success: true, data: forecast });
   } catch (error) {
     next(error);

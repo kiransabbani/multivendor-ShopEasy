@@ -92,4 +92,41 @@ const emitInventoryUpdated = (products, action = 'updated') => {
   }
 };
 
-module.exports = { initializeRealtime, emitOrderEvent, emitInventoryUpdated };
+const emitProductionUpdated = (production) => {
+  if (!io || !production) return;
+
+  const productionId = production._id?.toString();
+  const vendorId = (production.vendor?._id || production.vendor)?.toString();
+  if (!productionId || !vendorId) return;
+
+  io.to(`vendor:${vendorId}`).emit('production:updated', {
+    productionId,
+    vendorId,
+    status: production.status,
+    currentStock: production.currentStock,
+    recommendedProduction: production.recommendedProduction,
+    updatedAt: new Date().toISOString()
+  });
+};
+
+const emitForecastUpdated = (forecast) => {
+  if (!io || !forecast) return;
+
+  const productId = (forecast.product?._id || forecast.product)?.toString();
+  const vendorId = (forecast.vendor?._id || forecast.vendor)?.toString();
+  if (!productId || !vendorId) return;
+
+  io.to(`vendor:${vendorId}`).emit('forecast:updated', {
+    productId,
+    vendorId,
+    forecastDate: forecast.forecastDate
+  });
+};
+
+module.exports = {
+  initializeRealtime,
+  emitOrderEvent,
+  emitInventoryUpdated,
+  emitProductionUpdated,
+  emitForecastUpdated
+};

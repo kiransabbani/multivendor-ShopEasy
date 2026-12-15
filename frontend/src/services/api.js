@@ -102,6 +102,7 @@ export const inventoryAPI = {
 export const productionAPI = {
   getVendorProduction: () => api.get('/production/vendor'),
   updateAction: (id, action) => api.put(`/production/${id}/action`, { action }),
+  updateTarget: (id, recommendedProduction) => api.put(`/production/${id}/target`, { recommendedProduction }),
 };
 
 export const adminAPI = {
