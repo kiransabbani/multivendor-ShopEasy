@@ -4,8 +4,7 @@ import ProductCard from '../../components/product/ProductCard';
 import ProductGrid from '../../components/product/ProductGrid';
 import { productsAPI } from '../../services/api';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { Star, Sparkles } from 'lucide-react';
-import { handleImageError } from '../../utils/helpers';
+import { Sparkles } from 'lucide-react';
 
 const categories = [
   { name: 'Electronics', icon: '💻' },
@@ -57,8 +56,8 @@ const HomePage = () => {
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12 relative z-10">
-          <div className="md:w-1/2">
+        <div className="max-w-7xl mx-auto relative z-10">
+          <div className="md:w-2/3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-blue-200 text-xs font-semibold mb-6">
               <Sparkles className="w-3.5 h-3.5 text-yellow-300" /> India&apos;s Premier Multi-Vendor AI Marketplace
             </div>
@@ -81,52 +80,6 @@ const HomePage = () => {
             </div>
           </div>
 
-          {/* Floating Product Preview Showcase */}
-          <div className="md:w-1/2 relative hidden md:flex items-center justify-center min-h-[400px]">
-            {/* Main Product Card */}
-            <div className="bg-white text-gray-900 p-4 rounded-2xl shadow-2xl w-72 transform -rotate-3 hover:rotate-0 transition-transform duration-500 border border-white/40 backdrop-blur-md">
-              <div className="relative h-44 rounded-xl overflow-hidden mb-3 bg-gray-100">
-                <img 
-                  src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&auto=format&fit=crop&q=80" 
-                  alt="Sony Headphones" 
-                  className="w-full h-full object-cover"
-                  onError={(e) => handleImageError(e)}
-                />
-                <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  20% OFF
-                </span>
-                <span className="absolute bottom-2 right-2 bg-gray-900/80 backdrop-blur-sm text-white text-[10px] px-2 py-0.5 rounded-md font-semibold flex items-center">
-                  <Star className="w-3 h-3 text-yellow-400 mr-1 fill-yellow-400" /> 4.8
-                </span>
-              </div>
-              <div className="text-xs text-blue-600 font-bold uppercase tracking-wider">Featured Product</div>
-              <h3 className="font-bold text-sm text-gray-900 truncate mt-0.5">Sony WH-1000XM4 ANC</h3>
-              <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
-                <span className="text-lg font-extrabold text-gray-900">₹19,990</span>
-                <span className="text-xs text-gray-400 line-through">₹24,990</span>
-              </div>
-            </div>
-
-            {/* Overlapping Secondary Card */}
-            <div className="absolute top-4 right-4 bg-white/95 text-gray-900 p-4 rounded-2xl shadow-2xl w-64 transform rotate-6 hover:rotate-0 transition-transform duration-500 border border-white/60">
-              <div className="relative h-36 rounded-xl overflow-hidden mb-3 bg-gray-100">
-                <img 
-                  src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&auto=format&fit=crop&q=80" 
-                  alt="Minimalist Chrono Watch" 
-                  className="w-full h-full object-cover"
-                  onError={(e) => handleImageError(e)}
-                />
-                <span className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  Trending
-                </span>
-              </div>
-              <div className="text-xs text-purple-600 font-bold uppercase tracking-wider">Trending Product</div>
-              <h3 className="font-bold text-sm text-gray-900 truncate mt-0.5">Minimalist Chrono Watch</h3>
-              <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
-                <span className="text-lg font-extrabold text-gray-900">₹4,999</span>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
