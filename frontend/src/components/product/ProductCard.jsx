@@ -7,6 +7,7 @@ import { wishlistAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { formatCurrency, getProductImageUrl, handleImageError, isPersistedProductId } from '../../utils/helpers';
 import { useRealtime } from '../../context/RealtimeContext';
+import { getDiscountedPrice, hasProductDiscount } from '../../utils/productPricing';
 
 const ProductCard = ({ product }) => {
   const { addToCart } = useCart();
@@ -14,6 +15,9 @@ const ProductCard = ({ product }) => {
   const [stock, setStock] = useState(product.stock ?? 0);
   const { socket } = useRealtime();
   const isPersistedProduct = isPersistedProductId(product._id);
+  const isDiscounted = hasProductDiscount(product);
+  const displayPrice = getDiscountedPrice(product);
+  const comparePrice = isDiscounted ? product.price : product.comparePrice;
 
   useEffect(() => setStock(product.stock ?? 0), [product.stock]);
 
@@ -68,7 +72,11 @@ const ProductCard = ({ product }) => {
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
-        {product.comparePrice > product.price && (
+        {isDiscounted ? (
+          <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">
+            {product.discount}% OFF
+          </div>
+        ) : product.comparePrice > product.price && (
           <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">
             {Math.round(((product.comparePrice - product.price) / product.comparePrice) * 100)}% OFF
           </div>
@@ -92,9 +100,9 @@ const ProductCard = ({ product }) => {
         
         <div className="flex items-center justify-between mt-auto">
           <div>
-            <span className="text-lg font-bold text-gray-900">{formatCurrency(product.price)}</span>
-            {product.comparePrice > product.price && (
-              <span className="text-sm text-gray-500 line-through ml-2">{formatCurrency(product.comparePrice)}</span>
+            <span className="text-lg font-bold text-gray-900">{formatCurrency(displayPrice)}</span>
+            {comparePrice > displayPrice && (
+              <span className="text-sm text-gray-500 line-through ml-2">{formatCurrency(comparePrice)}</span>
             )}
           </div>
           <button 

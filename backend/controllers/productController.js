@@ -83,6 +83,14 @@ exports.createProduct = async (req, res, next) => {
     const vendor = await Vendor.findOne({ user: req.user.id });
     if (!vendor) return res.status(404).json({ success: false, message: 'Vendor not found' });
 
+    if (req.body.discount !== undefined) {
+      const discount = Number(req.body.discount);
+      if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+        return res.status(400).json({ success: false, message: 'Discount must be between 0 and 100 percent' });
+      }
+      req.body.discount = discount;
+    }
+
     req.body.vendor = vendor._id;
     
     if (req.files?.length) {
@@ -99,6 +107,14 @@ exports.createProduct = async (req, res, next) => {
 
 exports.updateProduct = async (req, res, next) => {
   try {
+    if (req.body.discount !== undefined) {
+      const discount = Number(req.body.discount);
+      if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+        return res.status(400).json({ success: false, message: 'Discount must be between 0 and 100 percent' });
+      }
+      req.body.discount = discount;
+    }
+
     let product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ success: false, message: 'Product not found' });
 

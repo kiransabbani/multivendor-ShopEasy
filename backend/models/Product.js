@@ -19,7 +19,7 @@ const ProductSchema = new mongoose.Schema({
   numReviews: { type: Number, default: 0 },
   isActive: { type: Boolean, default: true },
   tags: [String],
-  discount: { type: Number, default: 0 }
+  discount: { type: Number, default: 0, min: 0, max: 100 }
 }, { timestamps: true });
 
 ProductSchema.index({ name: 'text', description: 'text', tags: 'text' });

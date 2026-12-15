@@ -5,6 +5,7 @@ import { MapPin, CreditCard, CheckCircle, Package } from 'lucide-react';
 import { cartAPI, ordersAPI, usersAPI } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { getProductImageUrl, handleImageError } from '../../utils/helpers';
+import { hasProductDiscount } from '../../utils/productPricing';
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
@@ -271,7 +272,12 @@ const CheckoutPage = () => {
                       className="w-12 h-12 object-cover rounded-lg border border-gray-100" 
                     />
                     <div className="flex-1"><p className="font-medium text-gray-900 text-sm">{item.product?.name || 'Product'}</p><p className="text-xs text-gray-500">Qty: {item.quantity}</p></div>
-                    <p className="font-semibold text-gray-900">₹{(item.price * item.quantity).toLocaleString()}</p>
+                    <div className="text-right">
+                      <p className="font-semibold text-gray-900">₹{(item.price * item.quantity).toLocaleString()}</p>
+                      {hasProductDiscount(item.product) && (
+                        <p className="text-xs font-semibold text-red-600">{item.product.discount}% OFF</p>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

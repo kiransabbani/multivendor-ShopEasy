@@ -77,7 +77,7 @@ const VendorProduction = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Production Queue</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Manufacture and batch replenishment schedules based on AI demand forecasts.
+            Review replenishment plans based on actual product order history.
           </p>
         </div>
       </div>

@@ -12,25 +12,22 @@ exports.getProductionRecommendations = async (req, res, next) => {
     const recommendations = [];
 
     for (const product of products) {
-      const forecast = await Forecast.findOne({ product: product._id }).sort('-createdAt');
+      const forecast = await Forecast.findOne({
+        product: product._id,
+        vendor: vendor._id,
+        algorithm: 'order_moving_average'
+      }).sort('-createdAt');
       
       let forecastedDemand = 0;
-      let historicalAvg = 0;
       
       if (forecast) {
         forecastedDemand = forecast.monthlyForecast;
-        // Simple historical avg simulation if no real historical avg available
-        historicalAvg = forecast.avgDailyDemand * 30; 
-      } else {
-        const daysSinceCreation = Math.max(1, (Date.now() - product.createdAt.getTime()) / (1000 * 3600 * 24));
-        historicalAvg = (product.sold / daysSinceCreation) * 30;
-        forecastedDemand = historicalAvg;
       }
 
       const requiredProduction = Math.max(0, forecastedDemand + product.safetyStock - product.stock);
       const recommendedProduction = Math.max(0, requiredProduction);
       
-      const demandGrowth = historicalAvg > 0 ? ((forecastedDemand - historicalAvg) / historicalAvg) * 100 : 0;
+      const demandGrowth = forecast?.trendChangePercent ?? 0;
       
       let hikeLabel = 'no_increase';
       if (demandGrowth >= 50) hikeLabel = 'critical';

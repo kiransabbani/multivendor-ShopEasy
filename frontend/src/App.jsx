@@ -34,6 +34,7 @@ import VendorPendingPage from './pages/auth/VendorPendingPage';
 import VendorLayout from './layouts/VendorLayout';
 import VendorDashboard from './pages/vendor/VendorDashboard';
 import VendorProducts from './pages/vendor/VendorProducts';
+import VendorDiscounts from './pages/vendor/VendorDiscounts';
 import VendorInventory from './pages/vendor/VendorInventory';
 import VendorForecasting from './pages/vendor/VendorForecasting';
 import VendorProduction from './pages/vendor/VendorProduction';
@@ -86,6 +87,7 @@ const App = () => {
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<VendorDashboard />} />
                 <Route path="products" element={<VendorProducts />} />
+                <Route path="discounts" element={<VendorDiscounts />} />
                 <Route path="inventory" element={<VendorInventory />} />
                 <Route path="forecasting" element={<VendorForecasting />} />
                 <Route path="production" element={<VendorProduction />} />

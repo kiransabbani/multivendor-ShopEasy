@@ -1,5 +1,6 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
+const { getDiscountedPrice } = require('../utils/productPricing');
 
 exports.getCart = async (req, res, next) => {
   try {
@@ -9,8 +10,8 @@ exports.getCart = async (req, res, next) => {
     } else {
       let pricesUpdated = false;
       cart.items.forEach(item => {
-        if (item.product && item.price !== item.product.price) {
-          item.price = item.product.price;
+        if (item.product && item.price !== getDiscountedPrice(item.product)) {
+          item.price = getDiscountedPrice(item.product);
           pricesUpdated = true;
         }
       });
@@ -31,9 +32,10 @@ exports.addToCart = async (req, res, next) => {
     const productDoc = await Product.findOne({ _id: product, isActive: true });
     if (!productDoc) return res.status(404).json({ success: false, message: 'Product not found' });
     let cart = await Cart.findOne({ user: req.user.id });
+    const price = getDiscountedPrice(productDoc);
 
     if (!cart) {
-      cart = await Cart.create({ user: req.user.id, items: [{ product, quantity, price: productDoc.price }] });
+      cart = await Cart.create({ user: req.user.id, items: [{ product, quantity, price }] });
     } else {
       const itemIndex = cart.items.findIndex(item => item.product.toString() === product);
       if (itemIndex > -1) {
@@ -45,7 +47,7 @@ exports.addToCart = async (req, res, next) => {
         if (quantity > productDoc.stock) {
           return res.status(400).json({ success: false, message: `Only ${productDoc.stock} units are available` });
         }
-        cart.items.push({ product, quantity, price: productDoc.price });
+        cart.items.push({ product, quantity, price });
       }
       await cart.save();
     }
@@ -74,7 +76,7 @@ exports.updateQuantity = async (req, res, next) => {
         return res.status(400).json({ success: false, message: `Only ${productDoc.stock} units are available` });
       }
       cart.items[itemIndex].quantity = quantity;
-      cart.items[itemIndex].price = productDoc.price;
+      cart.items[itemIndex].price = getDiscountedPrice(productDoc);
       await cart.save();
     } else {
       return res.status(404).json({ success: false, message: 'Product is not in the cart' });

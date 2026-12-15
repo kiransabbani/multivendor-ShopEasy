@@ -9,6 +9,7 @@ const Notification = require('../models/Notification');
 const User = require('../models/User');
 const crypto = require('crypto');
 const { emitInventoryUpdated, emitOrderEvent } = require('../services/realtime');
+const { getDiscountedPrice } = require('../utils/productPricing');
 
 exports.placeOrder = async (req, res, next) => {
   try {
@@ -48,11 +49,13 @@ exports.placeOrder = async (req, res, next) => {
     for (const vendorId in vendorItems) {
       const items = vendorItems[vendorId];
       let subtotal = 0;
+      const pricesByProduct = new Map();
       const orderItems = items.map(item => {
         if (item.quantity > item.product.stock) {
           throw Object.assign(new Error(`${item.product.name} does not have enough stock`), { statusCode: 400 });
         }
-        const price = item.product.price;
+        const price = getDiscountedPrice(item.product);
+        pricesByProduct.set(item.product._id.toString(), price);
         subtotal += price * item.quantity;
         return {
           product: item.product._id,
@@ -143,14 +146,15 @@ exports.placeOrder = async (req, res, next) => {
         }
         inventoryUpdates.push(product);
 
-        const commissionAmount = product.price * item.quantity * commissionRate;
-        const vendorEarnings = (product.price * item.quantity) - commissionAmount;
+        const itemPrice = pricesByProduct.get(product._id.toString());
+        const commissionAmount = itemPrice * item.quantity * commissionRate;
+        const vendorEarnings = (itemPrice * item.quantity) - commissionAmount;
 
         await Commission.create({
           order: order._id,
           product: product._id,
           vendor: vendorId,
-          productPrice: product.price,
+          productPrice: itemPrice,
           commissionRate,
           commissionAmount,
           vendorEarnings
@@ -161,8 +165,8 @@ exports.placeOrder = async (req, res, next) => {
           vendor: vendorId,
           date: new Date(),
           quantitySold: item.quantity,
-          revenue: product.price * item.quantity,
-          price: product.price
+          revenue: itemPrice * item.quantity,
+          price: itemPrice
         });
 
         // Notifications

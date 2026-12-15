@@ -4,6 +4,7 @@ import { Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { formatCurrency, getProductImageUrl, handleImageError } from '../../utils/helpers';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { hasProductDiscount } from '../../utils/productPricing';
 
 const CartPage = () => {
   const { cartItems, updateQuantity, removeFromCart, clearCart, cartTotal } = useCart();
@@ -77,8 +78,14 @@ const CartPage = () => {
                         {item.product?.name}
                       </Link>
                       <p className="text-sm text-gray-500 mb-2">Sold by: {item.product?.vendor?.storeName || 'Vendor'}</p>
-                      <div className="text-lg font-bold text-gray-900">
-                        {formatCurrency(item.price)}
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg font-bold text-gray-900">{formatCurrency(item.price)}</span>
+                        {hasProductDiscount(item.product) && (
+                          <>
+                            <span className="text-sm text-gray-500 line-through">{formatCurrency(item.product.price)}</span>
+                            <span className="text-xs font-bold text-red-600">{item.product.discount}% OFF</span>
+                          </>
+                        )}
                       </div>
                     </div>
                     

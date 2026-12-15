@@ -5,6 +5,7 @@ import { useCart } from '../../context/CartContext';
 import { useNotification } from '../../context/NotificationContext';
 import { ordersAPI, wishlistAPI } from '../../services/api';
 import { formatCurrency, formatDate, getOrderStatusColor, getProductImageUrl } from '../../utils/helpers';
+import { getDiscountedPrice, hasProductDiscount } from '../../utils/productPricing';
 import { ShoppingBag, Heart, Package, User, ArrowRight, Star, Clock, MapPin, Bell, Check } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { useRealtime } from '../../context/RealtimeContext';
@@ -326,7 +327,11 @@ const CustomerDashboard = () => {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     onError={e => { e.target.src = 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=300&auto=format&fit=crop&q=80'; }}
                   />
-                  {product.comparePrice && (
+                  {hasProductDiscount(product) ? (
+                    <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      {product.discount}% OFF
+                    </span>
+                  ) : product.comparePrice && (
                     <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                       {Math.round(((product.comparePrice - product.price) / product.comparePrice) * 100)}% OFF
                     </span>
@@ -340,7 +345,12 @@ const CustomerDashboard = () => {
                     <span className="text-xs text-gray-600 font-medium">{product.rating}</span>
                     <span className="text-xs text-gray-400">({product.numReviews})</span>
                   </div>
-                  <p className="text-sm font-bold text-gray-900 mt-1">{formatCurrency(product.price)}</p>
+                  <p className="text-sm font-bold text-gray-900 mt-1">
+                    {formatCurrency(getDiscountedPrice(product))}
+                    {hasProductDiscount(product) && (
+                      <span className="ml-1 text-xs font-normal text-gray-500 line-through">{formatCurrency(product.price)}</span>
+                    )}
+                  </p>
                 </div>
               </Link>
             ))}

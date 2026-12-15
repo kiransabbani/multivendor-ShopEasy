@@ -6,6 +6,7 @@ import { Heart, Trash2, ShoppingCart } from 'lucide-react';
 import { formatCurrency, getProductImageUrl, handleImageError } from '../../utils/helpers';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import toast from 'react-hot-toast';
+import { getDiscountedPrice, hasProductDiscount } from '../../utils/productPricing';
 
 const WishlistPage = () => {
   const [wishlistItems, setWishlistItems] = useState([]);
@@ -87,7 +88,12 @@ const WishlistPage = () => {
                   </div>
                   <div className="mt-auto">
                     <div className="flex justify-between items-end mb-4">
-                      <span className="text-xl font-bold text-gray-900">{formatCurrency(product.price)}</span>
+                      <div>
+                        <span className="text-xl font-bold text-gray-900">{formatCurrency(getDiscountedPrice(product))}</span>
+                        {hasProductDiscount(product) && (
+                          <span className="block text-xs font-semibold text-red-600">{product.discount}% OFF</span>
+                        )}
+                      </div>
                     </div>
                     <button 
                       onClick={() => handleMoveToCart(product)}
