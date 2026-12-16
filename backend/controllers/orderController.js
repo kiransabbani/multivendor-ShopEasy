@@ -323,16 +323,17 @@ exports.updateOrderStatus = async (req, res, next) => {
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid order status' });
     }
-    const vendor = await Vendor.findOne({ user: req.user.id });
-    
-    const order = await Order.findOne({ _id: req.params.id, vendor: vendor._id });
-    if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-
-    order.status = status;
+    const update = { status };
     if (status === 'delivered') {
-      order.paymentStatus = 'paid';
+      update.paymentStatus = 'paid';
     }
-    await order.save();
+
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, vendor: req.vendor._id },
+      { $set: update },
+      { new: true, runValidators: true }
+    );
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
 
     // Notify customer
     const displayStatus = status.replace(/_/g, ' ');

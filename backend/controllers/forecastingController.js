@@ -37,7 +37,7 @@ exports.getForecast = async (req, res, next) => {
       vendor: vendor._id,
       algorithm: 'order_moving_average'
     }).sort('-createdAt');
-    if (!forecast) return res.status(404).json({ success: false, message: 'Forecast not found' });
+    if (!forecast) return res.status(200).json({ success: true, data: null });
     
     res.status(200).json({ success: true, data: forecast });
   } catch (error) {
