@@ -45,6 +45,7 @@ const BrowsePage = () => {
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'recommended');
 
   const searchQuery = searchParams.get('search') || '';
+  const categoryFilter = searchQuery && !searchParams.get('category') ? '' : selectedCategory;
 
   useEffect(() => {
     if (authLoading) return undefined;
@@ -161,7 +162,7 @@ const BrowsePage = () => {
       try {
         const params = {
           search: searchQuery,
-          category: selectedCategory,
+          category: categoryFilter,
           minPrice: priceRange.min,
           maxPrice: priceRange.max,
           rating: selectedRating,
@@ -179,7 +180,7 @@ const BrowsePage = () => {
     };
     fetchProducts();
     return undefined;
-  }, [preferencesReady, searchQuery, selectedCategory, priceRange, selectedRating, inStockOnly, sortBy, catalogVersion]);
+  }, [preferencesReady, searchQuery, categoryFilter, priceRange, selectedRating, inStockOnly, sortBy, catalogVersion]);
 
   useEffect(() => {
     const handleInventoryUpdate = ({ action, products: updates = [] }) => {
@@ -203,8 +204,8 @@ const BrowsePage = () => {
   }, [socket]);
 
   const handleCategoryChange = (slug) => {
-    setSelectedCategory(selectedCategory === slug ? '' : slug);
-    if (selectedCategory === slug) {
+    setSelectedCategory(categoryFilter === slug ? '' : slug);
+    if (categoryFilter === slug) {
       searchParams.delete('category');
     } else {
       searchParams.set('category', slug);
@@ -221,7 +222,7 @@ const BrowsePage = () => {
             <label key={cat._id} className="flex items-center">
               <input 
                 type="checkbox" 
-                checked={selectedCategory === cat.slug}
+                checked={categoryFilter === cat.slug}
                 onChange={() => handleCategoryChange(cat.slug)}
                 className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4"
               />
