@@ -18,12 +18,35 @@ const DEFAULT_BROWSE_PREFERENCES = {
   sortBy: 'recommended'
 };
 
+const CATEGORY_ALIASES = {
+  fashion: ['clothing'],
+  clothing: ['fashion'],
+  home: ['home-&-living', 'home-living', 'home-and-garden'],
+  'home-&-garden': ['home-&-living', 'home-living', 'home'],
+  'home-and-garden': ['home-&-living', 'home-living', 'home'],
+  'beauty-&-health': ['beauty']
+};
+
+const resolveCategorySlug = (category, availableCategories) => {
+  if (!category) return '';
+
+  const candidates = [category, ...(CATEGORY_ALIASES[category.toLowerCase()] || [])];
+  const match = availableCategories.find(({ slug, name }) =>
+    candidates.some(candidate =>
+      candidate.toLowerCase() === slug?.toLowerCase() ||
+      candidate.toLowerCase() === name?.toLowerCase()
+    )
+  );
+  return match?.slug || category;
+};
+
 const BrowsePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, loading: authLoading, isAuthenticated } = useAuth();
   const { socket } = useRealtime();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [categoriesReady, setCategoriesReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [catalogVersion, setCatalogVersion] = useState(0);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -45,7 +68,15 @@ const BrowsePage = () => {
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'recommended');
 
   const searchQuery = searchParams.get('search') || '';
-  const categoryFilter = searchQuery && !searchParams.get('category') ? '' : selectedCategory;
+  const urlCategory = searchParams.get('category') || '';
+  const activeCategory = urlCategory || selectedCategory;
+  const categoryFilter = searchQuery && !urlCategory
+    ? ''
+    : resolveCategorySlug(activeCategory, categories);
+
+  useEffect(() => {
+    if (urlCategory !== selectedCategory) setSelectedCategory(urlCategory);
+  }, [urlCategory, selectedCategory]);
 
   useEffect(() => {
     if (authLoading) return undefined;
@@ -145,17 +176,19 @@ const BrowsePage = () => {
         // Fallback categories
         setCategories([
           { _id: '1', name: 'Electronics', slug: 'electronics' },
-          { _id: '2', name: 'Fashion', slug: 'fashion' },
-          { _id: '3', name: 'Home & Garden', slug: 'home' },
-          { _id: '4', name: 'Beauty', slug: 'beauty' }
+          { _id: '2', name: 'Fashion', slug: 'clothing' },
+          { _id: '3', name: 'Home & Garden', slug: 'home-&-living' },
+          { _id: '4', name: 'Beauty & Health', slug: 'beauty' }
         ]);
+      } finally {
+        setCategoriesReady(true);
       }
     };
     fetchCategories();
   }, []);
 
   useEffect(() => {
-    if (!preferencesReady) return undefined;
+    if (!preferencesReady || !categoriesReady) return undefined;
 
     const fetchProducts = async () => {
       setLoading(true);
@@ -180,7 +213,7 @@ const BrowsePage = () => {
     };
     fetchProducts();
     return undefined;
-  }, [preferencesReady, searchQuery, categoryFilter, priceRange, selectedRating, inStockOnly, sortBy, catalogVersion]);
+  }, [preferencesReady, categoriesReady, searchQuery, categoryFilter, priceRange, selectedRating, inStockOnly, sortBy, catalogVersion]);
 
   useEffect(() => {
     const handleInventoryUpdate = ({ action, products: updates = [] }) => {
@@ -399,6 +432,8 @@ const BrowsePage = () => {
               <button 
                 onClick={() => {
                   setSelectedCategory('');
+                  searchParams.delete('category');
+                  setSearchParams(searchParams);
                   setPriceRange({
                     min: DEFAULT_BROWSE_PREFERENCES.minPrice,
                     max: DEFAULT_BROWSE_PREFERENCES.maxPrice

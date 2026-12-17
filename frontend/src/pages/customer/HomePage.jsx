@@ -7,14 +7,14 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { Sparkles } from 'lucide-react';
 
 const categories = [
-  { name: 'Electronics', icon: '💻' },
-  { name: 'Fashion', icon: '👕' },
-  { name: 'Home', icon: '🏠' },
-  { name: 'Beauty', icon: '💄' },
-  { name: 'Sports', icon: '⚽' },
-  { name: 'Toys', icon: '🧸' },
-  { name: 'Books', icon: '📚' },
-  { name: 'Groceries', icon: '🛒' },
+  { name: 'Electronics', slug: 'electronics', icon: '💻' },
+  { name: 'Fashion', slug: 'clothing', icon: '👕' },
+  { name: 'Home', slug: 'home-&-living', icon: '🏠' },
+  { name: 'Beauty', slug: 'beauty', icon: '💄' },
+  { name: 'Sports', slug: 'sports', icon: '⚽' },
+  { name: 'Toys', slug: 'toys', icon: '🧸' },
+  { name: 'Books', slug: 'books', icon: '📚' },
+  { name: 'Groceries', slug: 'food-&-grocery', icon: '🛒' },
 ];
 
 const HomePage = () => {
@@ -90,7 +90,7 @@ const HomePage = () => {
             {categories.map((cat, i) => (
               <Link 
                 key={i} 
-                to={`/browse?category=${cat.name.toLowerCase()}`}
+                to={`/browse?category=${encodeURIComponent(cat.slug)}`}
                 className="flex flex-col items-center min-w-fit flex-shrink-0 group py-1 px-2 rounded-lg hover:bg-gray-50 transition-colors"
               >
                 <div className="w-12 h-12 bg-gray-100 group-hover:bg-blue-50 group-hover:scale-105 rounded-full flex items-center justify-center text-xl transition-all mb-1.5 shadow-sm">

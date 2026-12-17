@@ -4,6 +4,7 @@ const Category = require('../models/Category');
 const mongoose = require('mongoose');
 const { storeProductImages } = require('../services/productImageStorage');
 const { emitInventoryUpdated } = require('../services/realtime');
+const { getCategoryCandidates } = require('../utils/categoryAliases');
 
 exports.getProducts = async (req, res, next) => {
   try {
@@ -11,7 +12,10 @@ exports.getProducts = async (req, res, next) => {
     const { category, inStock, search, minPrice, maxPrice, minRating, rating } = req.query;
 
     if (category) {
-      const categoryDoc = await Category.findOne({ $or: [{ slug: category }, { name: category }] });
+      const categoryCandidates = getCategoryCandidates(category);
+      const categoryDoc = await Category.findOne({
+        $or: categoryCandidates.flatMap(value => [{ slug: value }, { name: value }])
+      });
       if (!categoryDoc) {
         return res.status(200).json({ success: true, count: 0, pagination: { current: 1, total: 0 }, data: [] });
       }
