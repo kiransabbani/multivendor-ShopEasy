@@ -123,10 +123,21 @@ const emitForecastUpdated = (forecast) => {
   });
 };
 
+const emitReviewUpdated = (product) => {
+  if (!io || !product) return;
+  io.emit('review:updated', {
+    productId: (product._id || product.productId)?.toString(),
+    vendorId: (product.vendor?._id || product.vendor)?.toString(),
+    rating: product.rating,
+    numReviews: product.numReviews
+  });
+};
+
 module.exports = {
   initializeRealtime,
   emitOrderEvent,
   emitInventoryUpdated,
   emitProductionUpdated,
-  emitForecastUpdated
+  emitForecastUpdated,
+  emitReviewUpdated
 };

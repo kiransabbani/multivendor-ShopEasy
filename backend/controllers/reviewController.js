@@ -1,5 +1,6 @@
 const Review = require('../models/Review');
 const Product = require('../models/Product');
+const { emitReviewUpdated } = require('../services/realtime');
 
 exports.addReview = async (req, res, next) => {
   try {
@@ -19,10 +20,11 @@ exports.addReview = async (req, res, next) => {
     const reviews = await Review.find({ product: productId });
     const avgRating = reviews.reduce((acc, item) => item.rating + acc, 0) / reviews.length;
 
-    await Product.findByIdAndUpdate(productId, {
+    const product = await Product.findByIdAndUpdate(productId, {
       rating: avgRating,
       numReviews: reviews.length
-    });
+    }, { new: true });
+    emitReviewUpdated(product);
 
     res.status(201).json({ success: true, data: review });
   } catch (error) {
@@ -54,10 +56,11 @@ exports.deleteReview = async (req, res, next) => {
     const reviews = await Review.find({ product: productId });
     const avgRating = reviews.length > 0 ? reviews.reduce((acc, item) => item.rating + acc, 0) / reviews.length : 0;
 
-    await Product.findByIdAndUpdate(productId, {
+    const product = await Product.findByIdAndUpdate(productId, {
       rating: avgRating,
       numReviews: reviews.length
-    });
+    }, { new: true });
+    emitReviewUpdated(product);
 
     res.status(200).json({ success: true, data: {} });
   } catch (error) {

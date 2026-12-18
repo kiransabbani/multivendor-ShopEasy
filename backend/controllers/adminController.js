@@ -30,8 +30,52 @@ exports.toggleUserStatus = async (req, res, next) => {
 
 exports.getVendors = async (req, res, next) => {
   try {
-    const vendors = await Vendor.find().populate('user', 'name email');
-    res.status(200).json({ success: true, count: vendors.length, data: vendors });
+    const vendors = await Vendor.find().populate('user', 'name email').lean();
+    const vendorIds = vendors.map(vendor => vendor._id);
+
+    const [productStats, salesStats, ratingStats] = await Promise.all([
+      Product.aggregate([
+        { $match: { vendor: { $in: vendorIds } } },
+        { $group: { _id: '$vendor', productsCount: { $sum: 1 } } }
+      ]),
+      Order.aggregate([
+        { $match: { vendor: { $in: vendorIds }, status: { $nin: ['cancelled', 'returned'] } } },
+        { $unwind: '$items' },
+        { $group: {
+          _id: '$vendor',
+          totalSales: { $sum: '$items.quantity' },
+          totalRevenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } }
+        } }
+      ]),
+      Product.aggregate([
+        { $match: { vendor: { $in: vendorIds }, numReviews: { $gt: 0 } } },
+        { $group: {
+          _id: '$vendor',
+          rating: { $avg: '$rating' }
+        } }
+      ])
+    ]);
+
+    const productMap = new Map(productStats.map(stat => [stat._id.toString(), stat.productsCount]));
+    const salesMap = new Map(salesStats.map(stat => [stat._id.toString(), stat]));
+    const ratingMap = new Map(ratingStats.map(stat => [stat._id.toString(), stat.rating]));
+
+    const liveVendors = vendors.map(vendor => {
+      const id = vendor._id.toString();
+      const sales = salesMap.get(id);
+      return {
+        ...vendor,
+        ownerName: vendor.user?.name || '',
+        email: vendor.user?.email || '',
+        status: (vendor.status || 'pending').toUpperCase(),
+        productsCount: productMap.get(id) || 0,
+        totalSales: sales?.totalSales || 0,
+        totalRevenue: sales?.totalRevenue || 0,
+        rating: ratingMap.has(id) ? Number(ratingMap.get(id).toFixed(1)) : 0
+      };
+    });
+
+    res.status(200).json({ success: true, count: liveVendors.length, data: liveVendors });
   } catch (error) {
     next(error);
   }

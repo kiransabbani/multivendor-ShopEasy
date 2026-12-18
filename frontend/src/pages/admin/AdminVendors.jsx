@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { adminAPI } from '../../services/api';
 import { Store, CheckCircle, XCircle, AlertTriangle, Search } from 'lucide-react';
+import { useRealtime } from '../../context/RealtimeContext';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import EmptyState from '../../components/common/EmptyState';
 import toast from 'react-hot-toast';
-import { formatCurrency } from '../../utils/helpers';
 
 const AdminVendors = () => {
   const [vendors, setVendors] = useState([]);
@@ -13,21 +13,36 @@ const AdminVendors = () => {
   const [filter, setFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [actionDialog, setActionDialog] = useState({ isOpen: false, vendor: null, action: null });
+  const { socket } = useRealtime();
 
   useEffect(() => {
+    let active = true;
     const fetchVendors = async () => {
       try {
         const res = await adminAPI.getVendors();
         const data = res.data?.data || res.data?.vendors || res.data || [];
-        setVendors(Array.isArray(data) ? data : []);
+        if (active) setVendors(Array.isArray(data) ? data : []);
       } catch (error) {
-        setVendors([]);
+        if (active) setVendors([]);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchVendors();
-  }, []);
+    const interval = setInterval(fetchVendors, 15000);
+    socket?.on('order:created', fetchVendors);
+    socket?.on('order:updated', fetchVendors);
+    socket?.on('inventory:updated', fetchVendors);
+    socket?.on('review:updated', fetchVendors);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      socket?.off('order:created', fetchVendors);
+      socket?.off('order:updated', fetchVendors);
+      socket?.off('inventory:updated', fetchVendors);
+      socket?.off('review:updated', fetchVendors);
+    };
+  }, [socket]);
 
   const handleAction = async (id, action) => {
     try {
@@ -138,9 +153,9 @@ const AdminVendors = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm">
-                        <span className="text-amber-500 font-bold">★ {vendor.rating || 'N/A'}</span>
+                        <span className="text-amber-500 font-bold">★ {vendor.rating ? vendor.rating.toFixed(1) : '0.0'}</span>
                         <span className="mx-2 text-gray-300">|</span>
-                        <span className="text-green-600 font-semibold">{formatCurrency(vendor.totalSales || 0)}</span>
+                        <span className="text-green-600 font-semibold">{vendor.totalSales || 0} sold</span>
                         <span className="mx-2 text-gray-300">|</span>
                         <span className="text-primary-600 font-medium">{vendor.productsCount || 0} items</span>
                       </div>
