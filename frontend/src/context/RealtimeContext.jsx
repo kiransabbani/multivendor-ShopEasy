@@ -13,7 +13,13 @@ export const RealtimeProvider = ({ children }) => {
   useEffect(() => {
     const socket = io(import.meta.env.VITE_SOCKET_URL || undefined, {
       auth: token ? { token } : {},
-      reconnection: true
+      transports: ['polling'],
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      forceNew: true,
+      timeout: 10000
     });
 
     const handleConnect = () => setSocketState({ socket, connected: true });

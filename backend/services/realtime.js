@@ -9,8 +9,12 @@ const initializeRealtime = (server, allowedOrigins) => {
   io = new Server(server, {
     cors: {
       origin: allowedOrigins,
-      methods: ['GET', 'POST']
-    }
+      methods: ['GET', 'POST'],
+      credentials: true
+    },
+    pingInterval: 25000,
+    pingTimeout: 20000,
+    transports: ['polling', 'websocket']
   });
 
   io.use(async (socket, next) => {
