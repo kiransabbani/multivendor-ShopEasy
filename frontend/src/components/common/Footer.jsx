@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Facebook, Twitter, Instagram, Youtube } from 'lucide-react';
 
 const Footer = () => {
   return (
@@ -14,12 +13,6 @@ const Footer = () => {
             <p className="text-gray-400 mb-4">
               Your one-stop destination for AI-powered shopping. Discover top products from India&apos;s best vendors.
             </p>
-            <div className="flex space-x-4">
-              <a href="#" className="text-gray-400 hover:text-white"><Facebook className="h-5 w-5" /></a>
-              <a href="#" className="text-gray-400 hover:text-white"><Twitter className="h-5 w-5" /></a>
-              <a href="#" className="text-gray-400 hover:text-white"><Instagram className="h-5 w-5" /></a>
-              <a href="#" className="text-gray-400 hover:text-white"><Youtube className="h-5 w-5" /></a>
-            </div>
           </div>
           
           <div>
