@@ -8,6 +8,8 @@ import EmptyState from '../../components/common/EmptyState';
 import toast from 'react-hot-toast';
 import { useRealtime } from '../../context/RealtimeContext';
 
+const getCategoryName = category => typeof category === 'string' ? category : category?.name;
+
 const AdminProducts = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -66,13 +68,14 @@ const AdminProducts = () => {
     return products.filter(p => {
       const matchesSearch = (p.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         (p.vendor?.storeName || '').toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory = categoryFilter === 'ALL' || (p.category || '').toLowerCase() === categoryFilter.toLowerCase();
+      const categoryName = getCategoryName(p.category) || '';
+      const matchesCategory = categoryFilter === 'ALL' || categoryName.toLowerCase() === categoryFilter.toLowerCase();
       return matchesSearch && matchesCategory;
     });
   }, [products, searchTerm, categoryFilter]);
 
   const categories = useMemo(() => {
-    const cats = new Set(products.map(p => p.category).filter(Boolean));
+    const cats = new Set(products.map(p => getCategoryName(p.category)).filter(Boolean));
     return ['ALL', ...Array.from(cats)];
   }, [products]);
 
@@ -163,7 +166,7 @@ const AdminProducts = () => {
                     </td>
                     <td className="px-6 py-4 text-gray-600">
                       <span className="px-2 py-0.5 bg-gray-100 rounded text-xs font-medium">
-                        {product.category || 'General'}
+                        {getCategoryName(product.category) || 'General'}
                       </span>
                     </td>
                     <td className="px-6 py-4 font-bold text-gray-900">
