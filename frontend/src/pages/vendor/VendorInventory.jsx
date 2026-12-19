@@ -24,7 +24,7 @@ const normalizeInventoryItem = (item) => {
     ...item,
     _id: item._id || product._id,
     name: product.name || 'Unnamed product',
-    sku: product.sku || 'N/A',
+    sku: product._id,
     stock,
     dailyDemand,
     hasOrderHistory,
@@ -106,7 +106,7 @@ const VendorInventory = () => {
 
   const filteredInventory = inventory.filter(item => 
     item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    item.sku.toLowerCase().includes(searchTerm.toLowerCase())
+    String(item.sku || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const criticalCount = inventory.filter(i =>
@@ -174,7 +174,7 @@ const VendorInventory = () => {
                 <tr key={item._id} className="hover:bg-gray-50">
                   <td className="px-6 py-4">
                     <div className="font-bold text-gray-900">{item.name}</div>
-                    <div className="text-xs text-gray-500">SKU: {item.sku}</div>
+                    <div className="text-xs text-gray-500 font-mono">ID: {item.sku}</div>
                   </td>
                   <td className="px-6 py-4">
                     {editingId === item._id ? (

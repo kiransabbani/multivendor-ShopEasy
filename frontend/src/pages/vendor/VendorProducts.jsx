@@ -42,7 +42,6 @@ const VendorProducts = () => {
     minStockLevel: '10',
     category: '',
     imageUrl: '',
-    sku: ''
   });
 
   useEffect(() => {
@@ -132,7 +131,6 @@ const VendorProducts = () => {
       minStockLevel: '10',
       category: categories[0]?._id || '',
       imageUrl: '',
-      sku: `SKU-${Math.floor(1000 + Math.random() * 9000)}`
     });
     setIsModalOpen(true);
   };
@@ -150,7 +148,6 @@ const VendorProducts = () => {
       minStockLevel: product.minStockLevel || '10',
       category: typeof product.category === 'object' ? product.category?._id : product.category || '',
       imageUrl: product.images?.[0] || product.image || '',
-      sku: product.sku || `SKU-${Math.floor(1000 + Math.random() * 9000)}`
     });
     setIsModalOpen(true);
   };
@@ -170,8 +167,7 @@ const VendorProducts = () => {
       price: Number(formData.price),
       stock: Number(formData.stock) || 0,
       minStockLevel: Number(formData.minStockLevel) || 10,
-      category: formData.category,
-      sku: formData.sku
+      category: formData.category
     };
     const fallbackImage = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&q=80';
     const hasDeviceImage = imageSource === 'device' && imageFile;
@@ -240,7 +236,7 @@ const VendorProducts = () => {
   // Filter products
   const filteredProducts = products.filter(p => {
     const matchesSearch = p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          p.sku?.toLowerCase().includes(searchTerm.toLowerCase());
+                          p._id?.toLowerCase().includes(searchTerm.toLowerCase());
     const catId = typeof p.category === 'object' ? p.category?._id : p.category;
     const catName = typeof p.category === 'object' ? p.category?.name : '';
     const matchesCategory = !selectedCategory || catId === selectedCategory || catName === selectedCategory;
@@ -272,7 +268,7 @@ const VendorProducts = () => {
           <Search className="absolute left-3.5 top-3 h-4 w-4 text-gray-400" />
           <input 
             type="text" 
-            placeholder="Search by product name or SKU..." 
+            placeholder="Search by product name or ID..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50/50"
@@ -344,7 +340,7 @@ const VendorProducts = () => {
                           <div className="min-w-0">
                             <p className="font-semibold text-gray-900 truncate max-w-xs">{product.name}</p>
                             <p className="text-xs text-gray-400 font-mono mt-0.5">
-                              {product.sku || `ID: ${product._id.substring(0, 8)}`}
+                              ID: {product._id}
                             </p>
                           </div>
                         </div>
@@ -438,17 +434,6 @@ const VendorProducts = () => {
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                SKU / Barcode
-              </label>
-              <input 
-                type="text" 
-                value={formData.sku}
-                onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none font-mono"
-              />
-            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
