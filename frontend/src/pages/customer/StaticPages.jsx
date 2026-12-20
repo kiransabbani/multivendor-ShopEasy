@@ -57,28 +57,6 @@ export const AboutPage = () => {
           </div>
         </div>
 
-        {/* Metrics Banner */}
-        <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-purple-950 text-white rounded-3xl p-8 md:p-12 shadow-xl mb-16">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            <div>
-              <p className="text-4xl md:text-5xl font-black text-white">500+</p>
-              <p className="text-blue-200 text-xs font-semibold uppercase tracking-wider mt-1">Verified Vendors</p>
-            </div>
-            <div>
-              <p className="text-4xl md:text-5xl font-black text-white">10K+</p>
-              <p className="text-blue-200 text-xs font-semibold uppercase tracking-wider mt-1">Products Listed</p>
-            </div>
-            <div>
-              <p className="text-4xl md:text-5xl font-black text-white">₹45M+</p>
-              <p className="text-blue-200 text-xs font-semibold uppercase tracking-wider mt-1">GMV Processed</p>
-            </div>
-            <div>
-              <p className="text-4xl md:text-5xl font-black text-white">99.8%</p>
-              <p className="text-blue-200 text-xs font-semibold uppercase tracking-wider mt-1">Buyer Satisfaction</p>
-            </div>
-          </div>
-        </div>
-
         {/* Join CTA */}
         <div className="text-center bg-white border border-gray-100 rounded-2xl p-10 shadow-sm">
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Ready to Scale Your Brand?</h2>
