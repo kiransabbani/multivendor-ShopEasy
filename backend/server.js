@@ -39,6 +39,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/contact', require('./routes/contact'));
+app.use('/api/product-queries', require('./routes/productQueries'));
 app.use('/api/uploads', require('./routes/uploads'));
 app.use('/api/vendors', require('./routes/vendors'));
 app.use('/api/categories', require('./routes/categories'));

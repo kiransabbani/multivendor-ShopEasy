@@ -3,7 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
   LayoutDashboard, Package, BarChart3, TrendingUp, 
-  LogOut, Factory, ShoppingCart, User, Menu, X, ArrowLeft, Tag
+  LogOut, Factory, ShoppingCart, User, Menu, X, ArrowLeft, Tag, MessageCircle
 } from 'lucide-react';
 
 const VendorLayout = () => {
@@ -19,6 +19,7 @@ const VendorLayout = () => {
   const navigation = [
     { name: 'Dashboard', href: '/vendor/dashboard', icon: LayoutDashboard },
     { name: 'Products', href: '/vendor/products', icon: Package },
+    { name: 'Product queries', href: '/vendor/product-queries', icon: MessageCircle },
     { name: 'Product Discounts', href: '/vendor/discounts', icon: Tag },
     { name: 'Inventory', href: '/vendor/inventory', icon: BarChart3 },
     { name: 'Forecasting', href: '/vendor/forecasting', icon: TrendingUp },

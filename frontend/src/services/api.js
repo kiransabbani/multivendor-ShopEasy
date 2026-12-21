@@ -152,4 +152,11 @@ export const contactAPI = {
   getAll: (params) => api.get('/contact', { params }),
 };
 
+export const productQueriesAPI = {
+  getAll: () => api.get('/product-queries'),
+  create: (data) => api.post('/product-queries', data),
+  sendMessage: (id, message) => api.post(`/product-queries/${id}/messages`, { message }),
+  updateStatus: (id, status) => api.put(`/product-queries/${id}/status`, { status }),
+};
+
 export default api;

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
-  LayoutDashboard, Users, Store, Package, 
+  LayoutDashboard, Users, Store, Package, MessageCircle,
   ShoppingCart, DollarSign, BarChart3, LogOut, Menu, X, ArrowLeft
 } from 'lucide-react';
 
@@ -21,6 +21,7 @@ const AdminLayout = () => {
     { name: 'Users', href: '/admin/users', icon: Users },
     { name: 'Vendors', href: '/admin/vendors', icon: Store },
     { name: 'Products', href: '/admin/products', icon: Package },
+    { name: 'Product queries', href: '/admin/product-queries', icon: MessageCircle },
     { name: 'Orders', href: '/admin/orders', icon: ShoppingCart },
     { name: 'Commissions', href: '/admin/commissions', icon: DollarSign },
     { name: 'Analytics', href: '/admin/analytics', icon: BarChart3 },

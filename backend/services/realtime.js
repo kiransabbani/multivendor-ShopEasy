@@ -137,11 +137,27 @@ const emitReviewUpdated = (product) => {
   });
 };
 
+const emitProductQueryUpdated = (query) => {
+  if (!io || !query) return;
+
+  const queryId = query._id?.toString();
+  const vendorId = (query.vendor?._id || query.vendor)?.toString();
+  if (!queryId || !vendorId) return;
+
+  io.to('role:admin').to(`vendor:${vendorId}`).emit('product-query:updated', {
+    queryId,
+    vendorId,
+    status: query.status,
+    updatedAt: query.updatedAt
+  });
+};
+
 module.exports = {
   initializeRealtime,
   emitOrderEvent,
   emitInventoryUpdated,
   emitProductionUpdated,
   emitForecastUpdated,
-  emitReviewUpdated
+  emitReviewUpdated,
+  emitProductQueryUpdated
 };

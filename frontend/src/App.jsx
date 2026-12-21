@@ -41,6 +41,7 @@ import VendorProduction from './pages/vendor/VendorProduction';
 import VendorOrders from './pages/vendor/VendorOrders';
 import VendorAnalytics from './pages/vendor/VendorAnalytics';
 import VendorProfile from './pages/vendor/VendorProfile';
+import ProductQueries from './pages/ProductQueries';
 
 // Admin Layout & Pages
 import AdminLayout from './layouts/AdminLayout';
@@ -94,6 +95,7 @@ const App = () => {
                 <Route path="orders" element={<VendorOrders />} />
                 <Route path="analytics" element={<VendorAnalytics />} />
                 <Route path="profile" element={<VendorProfile />} />
+                <Route path="product-queries" element={<ProductQueries role="vendor" />} />
               </Route>
 
               {/* Protected Admin Routes */}
@@ -106,6 +108,7 @@ const App = () => {
                 <Route path="orders" element={<AdminOrders />} />
                 <Route path="commissions" element={<AdminCommissions />} />
                 <Route path="analytics" element={<AdminAnalytics />} />
+                <Route path="product-queries" element={<ProductQueries role="admin" />} />
               </Route>
 
               {/* 404 Fallback Route */}
