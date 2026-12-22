@@ -4,7 +4,7 @@ const ProductQuery = require('../models/ProductQuery');
 const { emitProductQueryUpdated } = require('../services/realtime');
 
 const queryPopulation = [
-  { path: 'vendor', select: 'storeName user', populate: { path: 'user', select: 'name' } },
+  { path: 'vendor', select: 'storeName user status', populate: { path: 'user', select: 'name' } },
   { path: 'product', select: 'name sku' },
   { path: 'messages.sender', select: 'name role' }
 ];
@@ -16,12 +16,21 @@ const isVendorOwner = (query, userId) => (
   || query.vendor?.user?.toString() === userId.toString()
 );
 
+const canVendorAccessQuery = (query, userId) => (
+  isVendorOwner(query, userId) && ['approved', 'active'].includes(query.vendor?.status)
+);
+
 const findAccessibleQuery = async (id, user) => {
   if (!mongoose.isValidObjectId(id)) return null;
   const query = await populateQuery(ProductQuery.findById(id));
-  if (!query || (user.role === 'vendor' && !isVendorOwner(query, user._id))) return null;
+  if (!query) return null;
+  if (user.role === 'vendor' && !canVendorAccessQuery(query, user._id)) {
+    return null;
+  }
   return query;
 };
+
+exports.canVendorAccessQuery = canVendorAccessQuery;
 
 exports.listQueries = async (req, res, next) => {
   try {
