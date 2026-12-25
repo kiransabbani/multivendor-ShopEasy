@@ -34,6 +34,10 @@ export const CartProvider = ({ children }) => {
       toast.error('Please login to add items to cart');
       return;
     }
+    if (user?.role !== 'customer') {
+      toast.error('Only customer accounts can add items to the cart');
+      return;
+    }
     try {
       const productId = typeof product === 'object' ? (product._id || product.id) : product;
       const itemPrice = typeof product === 'object' ? (product.price || price) : price;
