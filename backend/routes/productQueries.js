@@ -12,6 +12,6 @@ const router = express.Router();
 router.get('/', protect, authorize('admin', 'vendor'), listQueries);
 router.post('/', protect, authorize('vendor'), authorizeActiveVendor, createQuery);
 router.post('/:id/messages', protect, authorize('admin', 'vendor'), sendMessage);
-router.put('/:id/status', protect, authorize('admin'), updateQueryStatus);
+router.put('/:id/status', protect, authorize('admin', 'vendor'), updateQueryStatus);
 
 module.exports = router;

@@ -20,6 +20,8 @@ const canVendorAccessQuery = (query, userId) => (
   isVendorOwner(query, userId) && ['approved', 'active'].includes(query.vendor?.status)
 );
 
+const canVendorUpdateStatus = (role, status) => role !== 'vendor' || status === 'resolved';
+
 const findAccessibleQuery = async (id, user) => {
   if (!mongoose.isValidObjectId(id)) return null;
   const query = await populateQuery(ProductQuery.findById(id));
@@ -31,6 +33,7 @@ const findAccessibleQuery = async (id, user) => {
 };
 
 exports.canVendorAccessQuery = canVendorAccessQuery;
+exports.canVendorUpdateStatus = canVendorUpdateStatus;
 
 exports.listQueries = async (req, res, next) => {
   try {
@@ -115,6 +118,9 @@ exports.updateQueryStatus = async (req, res, next) => {
 
     const query = await findAccessibleQuery(req.params.id, req.user);
     if (!query) return res.status(404).json({ success: false, message: 'Product query not found' });
+    if (!canVendorUpdateStatus(req.user.role, status)) {
+      return res.status(403).json({ success: false, message: 'Vendors can only end a product chat' });
+    }
     query.status = status;
     await query.save();
     const populatedQuery = await populateQuery(ProductQuery.findById(query._id));

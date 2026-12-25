@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Check, CheckCheck, HelpCircle, Clock3, MessageCircle, Plus, Search, Send, Store
+  Check, CheckCheck, HelpCircle, Clock3, MessageCircle, Plus, Search, Send, Store, XCircle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import EmptyState from '../components/common/EmptyState';
+import ConfirmDialog from '../components/common/ConfirmDialog';
 import { useRealtime } from '../context/RealtimeContext';
 import { useAuth } from '../context/AuthContext';
 import { productQueriesAPI, vendorAPI } from '../services/api';
@@ -28,6 +29,8 @@ const ProductQueries = ({ role }) => {
   const [selectedProduct, setSelectedProduct] = useState('');
   const [creating, setCreating] = useState(false);
   const [sending, setSending] = useState(false);
+  const [endingChat, setEndingChat] = useState(false);
+  const [showEndChatDialog, setShowEndChatDialog] = useState(false);
   const [showNewQuery, setShowNewQuery] = useState(false);
   const messagesEndRef = useRef(null);
 
@@ -128,6 +131,21 @@ const ProductQueries = ({ role }) => {
       toast.success(status === 'resolved' ? 'Query marked as resolved' : 'Query reopened');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Unable to update query status');
+    }
+  };
+
+  const handleEndChat = async () => {
+    if (!selectedQuery || selectedQuery.status !== 'open') return;
+    setEndingChat(true);
+    try {
+      const response = await productQueriesAPI.updateStatus(selectedQuery._id, 'resolved');
+      applyQueryUpdate(response.data.data);
+      setShowEndChatDialog(false);
+      toast.success('Chat ended');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Unable to end chat');
+    } finally {
+      setEndingChat(false);
     }
   };
 
@@ -265,7 +283,7 @@ const ProductQueries = ({ role }) => {
                     {role === 'admin' && ` · ${vendorName}`}
                   </p>
                 </div>
-                {role === 'admin' && (
+                {role === 'admin' ? (
                   <button
                     type="button"
                     onClick={handleStatusChange}
@@ -278,7 +296,16 @@ const ProductQueries = ({ role }) => {
                     {selectedQuery.status === 'open' ? <Check className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}
                     {selectedQuery.status === 'open' ? 'Resolve' : 'Reopen'}
                   </button>
-                )}
+                ) : selectedQuery.status === 'open' ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowEndChatDialog(true)}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    End chat
+                  </button>
+                ) : null}
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6">
@@ -340,7 +367,9 @@ const ProductQueries = ({ role }) => {
               ) : (
                 <div className="border-t border-slate-100 bg-white px-4 py-4 text-center text-sm text-slate-500">
                   <CheckCheck className="mr-1 inline h-4 w-4 text-emerald-600" />
-                  This query is resolved. {role === 'vendor' ? 'Contact the admin team if it needs to be reopened.' : 'Reopen it to continue the conversation.'}
+                  {role === 'vendor'
+                    ? 'This chat has ended. Start a new query if you need more help.'
+                    : 'This query is resolved. Reopen it to continue the conversation.'}
                 </div>
               )}
             </>
@@ -355,6 +384,18 @@ const ProductQueries = ({ role }) => {
           )}
         </main>
       </div>
+      {role === 'vendor' && (
+        <ConfirmDialog
+          isOpen={showEndChatDialog}
+          onCancel={() => setShowEndChatDialog(false)}
+          onConfirm={handleEndChat}
+          title="End this chat?"
+          message="The conversation will be marked as resolved and you will not be able to send more messages."
+          confirmLabel="End chat"
+          confirmColor="red"
+          loading={endingChat}
+        />
+      )}
     </section>
   );
 };
